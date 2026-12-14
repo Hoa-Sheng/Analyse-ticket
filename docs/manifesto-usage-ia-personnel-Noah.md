@@ -28,9 +28,9 @@ Plus de détail sur le machine learning (Paramétrage etc...), construction d'un
 
 ---
 
-## 5. Là où je confie du travail à une IA
+## 5. Hors domaine
 
-Programmation (avec review occasionelle), documentation, front-end, support pour construction des architectures, vérification du code et tests, questions sur les faiblesses et les améliorations possibles.
+Documentation, front-end, vérification du code et tests.
 
 ---
 
