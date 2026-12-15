@@ -222,6 +222,11 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
-data/
+# Données : on versionne l'arborescence de data/ et le README d'input_data,
+# jamais les données elles-mêmes
+data/*
+!data/input_data/
+data/input_data/*
+!data/input_data/README.md
 *.xlsx
 *.csv
