@@ -16,4 +16,6 @@ Les valeurs de Bruno sont gardées telles quelles : le nettoyage et le chargemen
 
 Le script finit en erreur si un nombre de lignes ne correspond pas, ou si une facture ou un devis contient un champ `a_verifier` non vide.
 
+Les tests marchent aussi sans le pack ni Tesseract : GitHub les lance à chaque push et pull request. Ceux qui lisent les vraies sources sont alors sautés, donc lancer tous les tests chez soi avant de pousser.
+
 Limites : le lecteur de PDF ne convient qu'aux devis du pack, et la lecture des factures n'a été vérifiée que sur ses 6 scans.
