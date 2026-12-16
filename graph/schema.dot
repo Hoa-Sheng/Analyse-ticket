@@ -3,7 +3,6 @@
 //
 // Régénérer les images (Graphviz : https://graphviz.org, `winget install Graphviz.Graphviz` sous Windows) :
 //   dot -Tsvg graph/schema.dot -o graph/schema.svg
-//   dot -Tpng -Gdpi=150 graph/schema.dot -o graph/schema.png
 // Les images produites s'ouvrent sans Graphviz (navigateur, GitHub, visionneuse).
 
 digraph schema {
