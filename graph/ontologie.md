@@ -40,7 +40,7 @@ Total : **68 nœuds** (68 en v0.2, moins la condition `sw_ge_0_3`, plus la condi
 
 | Concept | Nb | Définition | Identifiant unique | Propriétés |
 |---|---|---|---|---|
-| `Produit` | 14 | Article de la grille tarifaire | `ref` | designation, largeur_cm, hauteur_cm, prix_achat_ht, coefficient_marge, prix_vente_base_ht, temps_pose_h, taux_horaire_pose_ht, `mesure_thermique`, `type_mesure` (Uw, Ud ou DeltaR), sw (nullable, vide pour les 14), alertes, feuille, ligne |
+| `Produit` | 14 | Article de la grille tarifaire | `ref` | designation, largeur_cm, hauteur_cm, prix_achat_ht, coefficient_marge, prix_vente_base_ht, temps_pose_h, taux_horaire_pose_ht, `mesure_thermique`, `type_mesure` (Uw, Ud ou DeltaR), sw (nullable, vide pour les 14), feuille, ligne |
 | `Categorie` | 7 | Famille de produits. Les 7 noms sont à lire dans le classeur. | `nom` | nom |
 | `Fournisseur` | 6 | Fabricant ou fournisseur | `nom` | nom, interne (vrai pour « Atelier Michel (Fabrication) ») |
 | `AccordCadre` | 5 | Accord de remise négocié avec un fournisseur | `accord_id` (fournisseur + date_fin) | accord_id, fournisseur, remise_pct, date_fin, actif, donnees_demo, remise_incluse_prix_achat (booléen nullable, À VALIDER PAR BRUNO), feuille, ligne |
@@ -382,6 +382,7 @@ Les valeurs de chantier (âge du logement, étage, etc.) sont des paramètres do
 | Majorations : seul le cumul en question (Q7) | Ajout de Q15 (dépose intégrale et agencements) et Q16 (« accès difficile ») | Décision de Noah, 2026-12-16 |
 | Source : `data/2-Referentiels-Ateliers-Michel.xlsx` | `data/input_data/2-Referentiels-Ateliers-Michel.xlsx` | Correction du chemin |
 | `ontologie.md` (v0.2) et `ontologie_v2.md` côte à côte | Un seul fichier `ontologie.md` (la v2) ; §0, §8 et §9 repris de la v0.2 ; §7 ajouté pour la séparation graphe / SQL | Décision de Noah, 2026-12-16 |
+| `Produit.alertes` (liste de textes) | Supprimé : « Sw inconnu » et « mesure au seuil » sont déjà portés par `EVALUE_POUR` (`statut`, `a_la_limite`) ; les alertes sont calculées à la requête par les fonctions d'interrogation | Décision de Noah, 2026-12-16 |
 
 ## 7. Périmètre : connaissance dans le graphe, activité dans SQL
 
