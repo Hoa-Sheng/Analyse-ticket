@@ -158,9 +158,9 @@ def import_notes() -> dict:
 # ---------- Contrôles communs aux devis PDF et aux factures ----------
 
 def amount(text: str | None) -> Decimal | None:
-    """« 1 485.00 € » ou « 1548,72 » -> Decimal. « - » ou vide -> None."""
-    digits = re.sub(r"[^\d.,]", "", text or "").replace(",", ".")
-    return Decimal(digits) if digits else None
+    """« 1 485.00 € » ou « -1548,72 » -> Decimal. « - », vide ou format inattendu -> None."""
+    digits = re.sub(r"[\s€]", "", text or "").replace(",", ".")
+    return Decimal(digits) if re.fullmatch(r"-?\d+(\.\d+)?", digits) else None
 
 
 def check_totals(lines_sum: Decimal, ht: Decimal | None, rate: Decimal | None,
@@ -342,7 +342,7 @@ def parse_facture(table_text: str, sparse_text: str) -> dict:
     # Une seule quantité illisible : le total HT la donne sans ambiguïté. Deux ou plus : on ne devine pas.
     unread = [line for line in lines if line["quantite"] is None]
     known_sum = sum((line["quantite"] * line["prix_unitaire_ht"] for line in lines if line not in unread), Decimal(0))
-    if len(unread) == 1 and ht is not None:
+    if len(unread) == 1 and ht is not None and unread[0]["prix_unitaire_ht"]:
         quantity = (ht - known_sum) / unread[0]["prix_unitaire_ht"]
         if quantity > 0 and quantity == int(quantity):
             unread[0].update(quantite=int(quantity), recalculee=True)
