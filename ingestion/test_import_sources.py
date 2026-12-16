@@ -4,6 +4,7 @@ Les valeurs attendues des factures et des devis ont été transcrites à l'œil 
 les images et les PDF du pack, dont toutes les données sont fictives.
 """
 import json
+import shutil
 import unittest
 from decimal import Decimal
 
@@ -126,7 +127,8 @@ class ParseFactureTest(unittest.TestCase):
         self.assertTrue(imp.parse_facture("", "")["a_verifier"])
 
 
-@unittest.skipUnless(any(imp.INPUT_DIR.rglob("scan_*.jpg")), "pack absent de data/input_data/")
+@unittest.skipUnless(any(imp.INPUT_DIR.rglob("scan_*.jpg")) and shutil.which("tesseract"),
+                     "il faut le pack dans data/input_data/ et Tesseract dans le PATH")
 class ImportPackTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
