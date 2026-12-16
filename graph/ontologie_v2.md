@@ -1,7 +1,7 @@
 # Ontologie du référentiel : Ateliers Michel (v2)
 
 > Statut : **v2, à valider par Bruno.** Proposition tirée de `ontologie.md` (v0.2), qui reste inchangé.
-> Sources, toutes fictives : `data/2-Referentiels-Ateliers-Michel.xlsx` (le « classeur », 3 feuilles) pour le référentiel. Pour les devis, dans `data/input_data/` : le suivi des devis 2026 (feuilles « suivi devis 2026 (vrai) » et « tarifs perso ») et les 5 devis PDF.
+> Sources, toutes fictives : `data/input_data/2-Referentiels-Ateliers-Michel.xlsx` (le « classeur », 3 feuilles) pour le référentiel. Pour les devis, dans `data/input_data/` : le suivi des devis 2026 (feuilles « suivi devis 2026 (vrai) » et « tarifs perso ») et les 5 devis PDF.
 > Périmètre : base graphe et ingestion du référentiel, plus le schéma des devis et chantiers (C4, §1.2, §2.2, §3.5, §4.2). Restent en phase 2 : factures, compta, planning (`ontologie.md` §10). Ingestion : voir `ontologie.md` §11.
 > Principes conservés (D1) : les règles RGE et TVA vivent dans le graphe, jamais recopiées dans un prompt ou le front. Le code calcule depuis le graphe. Chaque réponse cite sa source par `feuille` et `ligne` (portée : `Produit`, `Regle`, `AccordCadre`, voir C8 ; pour les devis : `Devis` et `Ouvrage`, le PDF n'ayant que `fichier`).
 > Les mentions « À VALIDER PAR BRUNO » marquent une information absente du classeur. Les hypothèses de lecture sont en §5.1 et les choix de modélisation en §6. Le reste est un fait du fichier source ou un calcul sur ces faits.
@@ -12,7 +12,7 @@
 
 ### 1.1 Référentiel
 
-Total : **67 nœuds** (68 en v0.2, moins la condition `sw_ge_0_3`).
+Total : **68 nœuds** (68 en v0.2, moins la condition `sw_ge_0_3`, plus la condition `usage_habitation`).
 
 | Concept | Nb | Définition | Identifiant unique | Propriétés |
 |---|---|---|---|---|
@@ -21,7 +21,7 @@ Total : **67 nœuds** (68 en v0.2, moins la condition `sw_ge_0_3`).
 | `Fournisseur` | 6 | Fabricant ou fournisseur | `nom` | nom, interne (vrai pour « Atelier Michel (Fabrication) ») |
 | `AccordCadre` | 5 | Accord de remise négocié avec un fournisseur | `accord_id` (fournisseur + date_fin) | accord_id, fournisseur, remise_pct, date_fin, actif, donnees_demo, remise_incluse_prix_achat (booléen nullable, À VALIDER PAR BRUNO), feuille, ligne |
 | `Regle` | 9 | Règle RGE, TVA ou majoration de pose | `code` | code, famille, metrique (Uw, Ud, DeltaR ou vide), operateur, seuil, seuil_sw (0,30 pour RGE-FEN-01, vide ailleurs), operateur_sw (`>=` pour RGE-FEN-01, vide ailleurs), taux_tva_pct, taux_tva_source_pct, majoration_temps_pose_pct, portee, condition_texte, mention_obligatoire, logique_conditions (ET ou OU, À VALIDER PAR BRUNO), priorite (1 à 3 pour les 6 règles de TVA, vide pour les 3 MAJ, voir §3.6), feuille, ligne |
-| `Condition` | 7 | Condition de déclenchement extraite de `Condition_Declenchement` | `code` | code, libellé, attribut, operateur, valeur |
+| `Condition` | 8 | Condition de déclenchement extraite de `Condition_Declenchement` (7), plus `usage_habitation` (§3.2) | `code` | code, libellé, attribut, operateur, valeur |
 | `SourceCatalogue` | 10 | Source d'un tarif (ex. « Tarif K-Line 2025 p.42 ») | `texte` | texte |
 | `SourceReglementaire` | 9 | Base légale (ex. « CGI Art. 278-0 bis A ») | `texte` | texte |
 
@@ -57,7 +57,7 @@ Notes :
 
 ### 2.1 Référentiel
 
-Total : **119 arêtes** (85 en v0.2).
+Total : **124 arêtes** (85 en v0.2).
 
 | Source | Relation | Cible | Cardinalité | Nb | Exemple |
 |---|---|---|---|---|---|
@@ -67,10 +67,10 @@ Total : **119 arêtes** (85 en v0.2).
 | `Produit` | `DOCUMENTE_PAR` | `SourceCatalogue` | n → 1 | 14 | un produit → « Tarif K-Line 2025 p.42 » (produit à lire dans le classeur) |
 | `Regle` | `FONDEE_SUR` | `SourceReglementaire` | n → 1 | 9 | une règle → « CGI Art. 278-0 bis A » (règle à lire dans le classeur) |
 | `Regle` | `S_APPLIQUE_A` | `Categorie` | n → n | 41 | TVA-NEUF-AGENC-06 → catégorie agencement (nom à lire). Détail : 6 arêtes RGE, 21 MAJ (3 × 7 catégories), 14 TVA à 10 % et 20 % (2 × 7 catégories). |
-| `Regle` | `EXIGE` | `Condition` | n → n | 10 | TVA-NEUF-AGENC-06 → `logement_moins_2_ans` |
+| `Regle` | `EXIGE` | `Condition` | n → n | 15 | TVA-NEUF-AGENC-06 → `logement_moins_2_ans`. Dont 5 vers `usage_habitation` (4 règles RGE et TVA-RENO-STD-05). |
 | `Produit` | `EVALUE_POUR` | `Regle` | n → n | 12 | KL-BAIE-ALU-02 → RGE-BAIE-02. Propriétés : statut, mesure, seuil, marge, a_la_limite |
 
-Détail des nombres : 14 + 14 + 5 + 14 + 9 + 41 + 10 + 12 = 119.
+Détail des nombres : 14 + 14 + 5 + 14 + 9 + 41 + 15 + 12 = 124.
 
 Notes :
 - `EVALUE_POUR` (ex-`ELIGIBLE_A`) est calculée au chargement. `statut` : `conforme`, `non_conforme`, `indetermine`. `a_la_limite` (booléen) reste.
@@ -112,11 +112,11 @@ Les 7 correspondances `CORRESPOND_A` sont des propositions, toutes au statut `a_
 
 | Règle | Taux TVA (`taux_tva_pct`) | Majoration pose | Condition (`EXIGE`) | Portée | Priorité |
 |---|---|---|---|---|---|
-| RGE-FEN-01 | 5,5 % | 0 | `logement_plus_2_ans`. Sw : `seuil_sw` 0,30, `operateur_sw` `>=` | fenêtres Alu, PVC, Bois | 2 |
-| RGE-BAIE-02 | 5,5 % | 0 | `logement_plus_2_ans` | baies vitrées | 2 |
-| RGE-PORTE-03 | 5,5 % | 0 | `logement_plus_2_ans` | portes d'entrée | 2 |
-| RGE-VOLET-04 | 5,5 % | 0 | aucune (À VALIDER PAR BRUNO) | volets roulants | 2 |
-| TVA-RENO-STD-05 | 10 % | 0 | `logement_plus_2_ans` | rénovation hors RGE (7 catégories) | 3 |
+| RGE-FEN-01 | 5,5 % | 0 | `logement_plus_2_ans` ET `usage_habitation`. Sw : `seuil_sw` 0,30, `operateur_sw` `>=` | fenêtres Alu, PVC, Bois | 2 |
+| RGE-BAIE-02 | 5,5 % | 0 | `logement_plus_2_ans` ET `usage_habitation` | baies vitrées | 2 |
+| RGE-PORTE-03 | 5,5 % | 0 | `logement_plus_2_ans` ET `usage_habitation` | portes d'entrée | 2 |
+| RGE-VOLET-04 | 5,5 % | 0 | `usage_habitation` (logement de plus de 2 ans : À VALIDER PAR BRUNO) | volets roulants | 2 |
+| TVA-RENO-STD-05 | 10 % | 0 | `logement_plus_2_ans` ET `usage_habitation` | rénovation hors RGE (7 catégories) | 3 |
 | TVA-NEUF-AGENC-06 | 20 % | 0 | `logement_moins_2_ans` OU `local_professionnel` OU `agencement_mobilier_pur` (OU : À VALIDER PAR BRUNO) | logement neuf, local professionnel ou agencement (7 catégories) | 1 |
 | MAJ-CHNT-DEPOSE-07 | vide (`taux_tva_source_pct` = 5,5 %) | +25 % (temps MO) | `depose_integrale` | toutes poses (7 catégories) | - |
 | MAJ-CHNT-ACCES-08 | vide (`taux_tva_source_pct` = 5,5 %) | +15 % (temps MO) | `etage_sans_ascenseur` | toutes poses (7 catégories) | - |
@@ -124,7 +124,7 @@ Les 7 correspondances `CORRESPOND_A` sont des propositions, toutes au statut `a_
 
 Opérateurs de seuil : `<=` pour Uw et Ud, `>` pour ΔR (strict), lus dans le texte du classeur.
 
-### 3.2 Les 7 conditions
+### 3.2 Les 8 conditions
 
 L'attribut se lit sur `Chantier` (§1.2) quand il est connu. Sinon, Bruno le donne dans la question. `age_logement_ans` n'est pas stocké : il se calcule avec `Chantier.annee_construction` et `Devis.date`. Les noms d'attributs et opérateurs sont une proposition de lecture : À VALIDER PAR BRUNO.
 
@@ -137,10 +137,13 @@ L'attribut se lit sur `Chantier` (§1.2) quand il est connu. Sinon, Bruno le don
 | `depose_integrale` | depose_integrale | `=` | vrai |
 | `etage_sans_ascenseur` | etage_sans_ascenseur | `=` | vrai |
 | `hyper_centre_abf` | hyper_centre_abf | `=` | vrai |
+| `usage_habitation` | local_professionnel | `=` | faux |
 
 Seuil de 2 ans : `>=`, décision de Hoa du 2026-12-16. Le classeur écrit « > 2 ans ». Avec `>=` et `<`, tout âge connu tombe dans une seule des deux conditions.
 
 Attention : `annee_construction` ne donne que l'année. Un âge calculé de 2 peut cacher un logement achevé depuis moins de 2 ans. Dans ce cas, demander la date d'achèvement.
+
+`usage_habitation` ne demande aucune information nouvelle : elle lit le même attribut que `local_professionnel`, avec la valeur inverse. Elle rend chaque règle juste lue seule : sans elle, RGE-FEN-01 évaluée hors de l'ordre du §3.6 donnerait 5,5 % pour un local professionnel. Les textes de RGE-FEN-01 à RGE-PORTE-03 et de TVA-RENO-STD-05 parlent de « logement » (voir H15).
 
 La condition `sw_ge_0_3` n'existe plus comme `Condition` : elle est portée par `Regle.seuil_sw` et `Regle.operateur_sw`.
 
@@ -178,7 +181,7 @@ AGENC-DRESSING-10 et AGENC-BIBLIO-12 : aucune règle RGE, donc aucune arête `EV
 | `AccordCadre.actif` est faux ou `date_fin` < `date()` | Dire que l'accord est inactif ou expiré. Ne pas l'appliquer. |
 | `AccordCadre.remise_incluse_prix_achat` est vide | Interdit de calculer un prix remisé. Répondre « À VALIDER PAR BRUNO ». |
 | Plusieurs règles de TVA visent le même produit | Les examiner par `Regle.priorite` croissante (§3.6). Ne jamais donner un taux par défaut quand une information manque. |
-| Une valeur de chantier (âge, étage, etc.) n'est pas donnée | La demander à Bruno, ne pas la supposer. |
+| Une valeur de chantier (âge, étage, etc.) n'est pas donnée | La demander à Bruno, ne pas la supposer. Phase 2 : lui proposer les couples [condition, règle] possibles (`docs/axe_amelioration.md` §2). |
 
 ### 3.5 Règles sur les devis et chantiers (C4)
 
@@ -201,7 +204,7 @@ Une règle donne **vrai**, **faux** ou **inconnu**. « Faux » et « inconnu » 
 |---|---|
 | vrai | Prendre son taux et s'arrêter. |
 | faux | Passer à la règle suivante : c'est le « sinon ». |
-| inconnu | S'arrêter. Ne donner aucun taux, dire quelle information manque et la demander à Bruno. |
+| inconnu | Phase 1 (actuelle) : s'arrêter, ne retenir aucun taux, dire quelle information manque et la demander à Bruno. Phase 2 (à implémenter) : proposer à Bruno les couples [condition, règle] possibles, par exemple [Sw >= 0,30 → RGE-FEN-01, 5,5 %] et [Sw < 0,30 → TVA-RENO-STD-05, 10 %], et retenir celui qu'il choisit (`docs/axe_amelioration.md` §2). |
 
 **TVA**, par `Regle.priorite` croissante :
 
@@ -209,14 +212,14 @@ Une règle donne **vrai**, **faux** ou **inconnu**. « Faux » et « inconnu » 
 |---|---|---|---|
 | 1 | TVA-NEUF-AGENC-06 | `logement_moins_2_ans` OU `local_professionnel` OU `agencement_mobilier_pur` | 20 % |
 | 2 | RGE-FEN-01, RGE-BAIE-02, RGE-PORTE-03 ou RGE-VOLET-04 | sinon, `EVALUE_POUR.statut` = `conforme` et conditions `EXIGE` remplies | 5,5 % |
-| 3 | TVA-RENO-STD-05 | sinon, `logement_plus_2_ans` | 10 % |
+| 3 | TVA-RENO-STD-05 | sinon, `logement_plus_2_ans` et `usage_habitation` | 10 % |
 | fin | aucune | sinon (ouvrage sans produit correspondant, par exemple VB-BOIS) | Aucun taux. Répondre « aucune règle trouvée » et demander à Bruno. |
 
 Lecture des valeurs :
 - `EVALUE_POUR.statut` : `conforme` donne vrai, `non_conforme` donne faux, `indetermine` donne inconnu.
 - Règle en OU : vraie si une condition est vraie, fausse si toutes sont fausses, inconnue sinon.
 - `agencement_mobilier_pur` est vrai pour les produits d'agencement (le classeur cite « dressings, meubles sur mesure ») et faux pour les autres. À VALIDER PAR BRUNO.
-- Si Bruno parle d'un « logement », `local_professionnel` est faux.
+- Si Bruno parle d'un « logement », `local_professionnel` est faux, donc `usage_habitation` est vrai.
 
 Exemples :
 
@@ -226,11 +229,12 @@ Exemples :
 | KL-PORTE-ALU-03, logement de 2 ans pile | 5,5 % | `>=` : 2 ans suffisent |
 | KL-PORTE-ALU-03, logement de 1 an | 20 % | `logement_moins_2_ans` vrai |
 | VR-SOLAIRE-BUB-08, logement de 5 ans | 10 % | RGE-VOLET-04 non conforme, donc TVA-RENO-STD-05 |
-| KL-FEN-ALU-01, logement de 5 ans | inconnu | Sw absent : 5,5 % si Sw >= 0,30, sinon 10 % |
+| KL-FEN-ALU-01, logement de 5 ans | inconnu | Sw absent : demander le Sw. Phase 2 : proposer [Sw >= 0,30 → 5,5 %] ou [Sw < 0,30 → 10 %] |
 | KL-PORTE-ALU-03, âge non donné | inconnu | Demander l'âge du logement |
 | AGENC-DRESSING-10 | 20 % | `agencement_mobilier_pur` vrai, quel que soit l'âge |
+| PVC-FEN-CONF-04, local professionnel de 10 ans | 20 % | Priorité 1 vraie (`local_professionnel`). RGE-FEN-01 et TVA-RENO-STD-05 sont fausses de toute façon (`usage_habitation` faux) |
 
-**Majorations de pose** (chaque règle MAJ est examinée seule) : condition vraie, ajouter son pourcentage ; fausse, 0 % ; inconnue, demander à Bruno. Cumul : voir Q7.
+**Majorations de pose** (chaque règle MAJ est examinée seule) : condition vraie, ajouter son pourcentage ; fausse, 0 % ; inconnue, demander à Bruno. Cumul : voir Q7. Portée de MAJ-CHNT-DEPOSE-07 et condition « accès difficile » de MAJ-CHNT-ACCES-08 : voir Q15 et Q16.
 
 **Accords fournisseurs** : accord actif et non expiré, voir §3.4. Sinon, aucune remise et alerte « hors accord ». Pas d'alerte si `Fournisseur.interne` est vrai.
 
@@ -276,13 +280,14 @@ Les valeurs de chantier (âge du logement, étage, etc.) sont des paramètres do
 | H5 | Majorations : le « taux TVA 5,5 % » des 3 lignes MAJ n'a pas de sens clair. Il est rangé dans `taux_tva_source_pct`, non utilisé. |
 | H6 | Priorité des règles (§3.6). RGE avant 10 % : écrit dans le classeur (TVA-RENO-STD-05 vise les travaux « ne répondant pas aux critères RGE »). 20 % en premier : choix de modélisation, non écrit. |
 | H7 | Volets : RGE-VOLET-04 ne cite pas la condition « logement de plus de 2 ans ». Aucun `EXIGE` ajouté. |
-| H8 | Noms d'attributs et valeurs des 7 conditions (§3.2). Le `>=` des 2 ans est une décision de Hoa, le classeur écrit « > 2 ans ». |
+| H8 | Noms d'attributs et valeurs des 8 conditions (§3.2). Le `>=` des 2 ans est une décision de Hoa, le classeur écrit « > 2 ans ». |
 | H9 | `logique_conditions` : ET ou OU pour chaque règle, notamment OU pour TVA-NEUF-AGENC-06. |
 | H10 | Un chantier par devis : le suivi donne une ville, pas d'adresse. Deux devis d'un même client dans la même ville restent deux chantiers. |
 | H11 | `Devis.montant_ht` : la colonne « montant » du suivi ne dit pas HT ou TTC. Lecture HT, car les devis à un seul ouvrage sont des multiples du prix « tarifs perso » (ex. 8600 = 4 × 2150). |
 | H12 | `CORRESPOND_A` : rapprochement fait sur le libellé. Tous les prix de vente diffèrent entre « tarifs perso » et le classeur. |
 | H13 | Statuts : « SIGNE » et « signé » donnent `signe`. « ok » (9 devis) n'est pas interprété. |
 | H14 | Dates sans année (ex. « 11/10 ») : lues en 2026, d'après le titre du fichier. |
+| H15 | `usage_habitation` : les règles RGE et TVA-RENO-STD-05 parlent de « logement », lu comme un usage d'habitation. Pour RGE-VOLET-04, dont le texte ne cite pas le logement, la condition est ajoutée par cohérence avec les autres règles RGE. |
 
 ### 5.2 Questions ouvertes
 
@@ -302,6 +307,8 @@ Les valeurs de chantier (âge du logement, étage, etc.) sont des paramètres do
 | Q12 | Quelle date compte pour l'âge du logement : celle du devis ou celle des travaux ? |
 | Q13 | À quels devis se rattachent les notes de chantier (Gaudin « maison 1978 », Pasquier « 3e étage SANS ascenseur », SCI Tilleuls « local commercial au RDC ») ? |
 | Q14 | « 215 x 90 cm » : hauteur × largeur ? `largeur_cm` et `hauteur_cm` semblent inversés, car KL-PORTE-ALU-03 aurait 215 cm de large. |
+| Q15 | MAJ-CHNT-DEPOSE-07 parle de l'« ancien dormant » : la dépose intégrale s'applique-t-elle aux agencements (dressing, bibliothèque) ? |
+| Q16 | MAJ-CHNT-ACCES-08 dit « ou accès difficile nécessitant manutention manuelle lourde » : quelle condition, en plus de l'étage sans ascenseur, déclenche cette majoration ? |
 
 ### 5.3 Anomalies des sources (faits)
 
@@ -346,3 +353,7 @@ Les valeurs de chantier (âge du logement, étage, etc.) sont des paramètres do
 | `Regle.priorite` vide | 1 pour les 20 %, 2 pour les RGE, 3 pour les 10 % | Demande de Hoa, 2026-12-16 |
 | TVA-NEUF-AGENC-06 reliée à l'agencement seul, TVA-RENO-STD-05 reliée à rien | Les deux sont reliées aux 7 catégories (+13 `S_APPLIQUE_A`, total 41 ; 119 arêtes au lieu de 106) | Demande de Hoa, 2026-12-16 |
 | `logement_plus_2_ans` : `>` ou `>=` à valider | `>=` 2 ans | Décision de Hoa, 2026-12-16 |
+| 7 conditions, 10 `EXIGE`, 67 nœuds, 119 arêtes | Condition `usage_habitation` (`local_professionnel` = faux), exigée par les 4 règles RGE et TVA-RENO-STD-05 : 8 conditions, 15 `EXIGE`, 68 nœuds, 124 arêtes. Hypothèse H15. | Décision de Noah, 2026-12-16 |
+| Inconnu : aucun taux, demander à Bruno | Phase 1 inchangée. Phase 2 prévue : proposer les couples [condition, règle] possibles (`docs/axe_amelioration.md` §2) | Décision de Noah, 2026-12-16 |
+| Majorations : seul le cumul en question (Q7) | Ajout de Q15 (dépose intégrale et agencements) et Q16 (« accès difficile ») | Décision de Noah, 2026-12-16 |
+| Source : `data/2-Referentiels-Ateliers-Michel.xlsx` | `data/input_data/2-Referentiels-Ateliers-Michel.xlsx` | Correction du chemin |
