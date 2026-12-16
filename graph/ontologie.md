@@ -6,6 +6,10 @@
 > Principes conservés (D1) : les règles RGE et TVA vivent dans le graphe, jamais recopiées dans un prompt ou le front. Le code calcule depuis le graphe. Chaque réponse cite sa source par `feuille` et `ligne` (portée : `Produit`, `Regle`, `AccordCadre`, voir C8 ; pour les devis : `Devis` et `Ouvrage`, le PDF n'ayant que `fichier`).
 > Les mentions « À VALIDER PAR BRUNO » marquent une information absente du classeur. Les hypothèses de lecture sont en §5.1 et les choix de modélisation en §6. Le reste est un fait du fichier source ou un calcul sur ces faits.
 
+![Schéma du graphe](schema.svg)
+
+Schéma généré depuis `graph/schema.dot` (commandes de régénération en tête du fichier). À mettre à jour avec ce document.
+
 ---
 
 ## 0. Choix de modélisation et contenu du classeur
