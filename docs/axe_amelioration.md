@@ -38,7 +38,7 @@
 
 **Principes :**
 - Chaque proposition cite la règle, son taux et sa source, comme une réponse normale.
-- Les propositions se calculent en parcourant les règles par priorité (`ontologie_v2.md` §3.6) : pour chaque valeur possible de l'information manquante, on note la règle qui s'appliquerait.
+- Les propositions se calculent en parcourant les règles par priorité (`graph/ontologie.md` §3.6) : pour chaque valeur possible de l'information manquante, on note la règle qui s'appliquerait.
 - Aucun taux n'est retenu tant que Bruno n'a pas choisi : ce choix reste une validation humaine, comme pour les prix.
 - Si plusieurs informations manquent, le nombre de combinaisons augmente vite. On se limite aux combinaisons qui donnent des taux différents, et on demande les informations au-delà de trois propositions.
 
