@@ -1,10 +1,14 @@
-"""Configuration : variables d'environnement seulement (aucun fichier .env lu ici)."""
+"""Configuration : variables d'environnement d'abord, puis fichier .env à la racine."""
 
 import os
 from dataclasses import dataclass
 from pathlib import Path
 
+from app.services.llm import read_env
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
+# Lu une seule fois : changer de base ou de mode demande de relancer l'API, qui revérifie tout.
+ENV_FILE = read_env()
 
 
 class ConfigError(RuntimeError):
@@ -22,18 +26,17 @@ class Settings:
 
 
 def get_settings() -> Settings:
-    recipients = os.environ.get("SMTP_ALLOWED_RECIPIENTS", "")
+    env = ENV_FILE | os.environ
+    recipients = env.get("SMTP_ALLOWED_RECIPIENTS", "")
     return Settings(
-        database_path=Path(
-            os.environ.get("DATABASE_PATH") or REPO_ROOT / "db" / "local.db"
-        ),
-        data_mode=os.environ.get("DATA_MODE", "demo"),
-        email_mode=os.environ.get("EMAIL_MODE", "simulation"),
+        database_path=REPO_ROOT / (env.get("DATABASE_PATH") or "db/local.db"),
+        data_mode=env.get("DATA_MODE") or "demo",
+        email_mode=env.get("EMAIL_MODE") or "simulation",
         smtp_allowed_recipients=tuple(
             r.strip() for r in recipients.split(",") if r.strip()
         ),
-        app_password=os.environ.get("APP_PASSWORD") or None,
-        demo_today=os.environ.get("DEMO_TODAY") or None,
+        app_password=env.get("APP_PASSWORD") or None,
+        demo_today=env.get("DEMO_TODAY") or None,
     )
 
 

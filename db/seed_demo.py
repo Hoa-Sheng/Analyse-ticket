@@ -1,7 +1,7 @@
 """Données de démonstration INVENTÉES (clients, villes, emails @example.com, montants).
 
 Usage : python db/seed_demo.py [--reset]
---reset efface le fichier de démonstration (DATABASE_PATH) puis le recrée ; refusé si DATA_MODE n'est pas « demo ».
+Refusé si DATA_MODE n'est pas « demo ». --reset efface le fichier de démonstration puis le recrée.
 Le jour de référence des données est 2026-12-17 : lancer l'API avec DEMO_TODAY=2026-12-17.
 """
 
@@ -685,21 +685,21 @@ def main() -> int:
     args = parser.parse_args()
     settings = get_settings()
     path = settings.database_path
-    if args.reset:
-        if settings.data_mode != "demo":
+    if settings.data_mode != "demo":
+        print(
+            "Refusé : mets DATA_MODE=demo et DATABASE_PATH=db/local.db dans .env.",
+            file=sys.stderr,
+        )
+        return 1
+    if args.reset and path.exists():
+        if not _is_demo_file(path):
             print(
-                "Refusé : --reset ne s'utilise qu'avec DATA_MODE=demo.", file=sys.stderr
+                "Refusé : ce fichier n'est pas un fichier de démonstration.",
+                file=sys.stderr,
             )
             return 1
-        if path.exists():
-            if not _is_demo_file(path):
-                print(
-                    "Refusé : ce fichier n'est pas un fichier de démonstration.",
-                    file=sys.stderr,
-                )
-                return 1
-            for suffix in ("", "-wal", "-shm"):
-                Path(str(path) + suffix).unlink(missing_ok=True)
+        for suffix in ("", "-wal", "-shm"):
+            Path(str(path) + suffix).unlink(missing_ok=True)
     path.parent.mkdir(parents=True, exist_ok=True)
     init_db(path)
     conn = connect(path)
