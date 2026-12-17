@@ -1,6 +1,6 @@
 # Contrat d'API : gestion des tickets
 
-> Version 0.1, à relire par Noah. Le front (`frontend/src/api/`) et le back (`backend/app/api/routes/`) suivent ce document. Tout changement se fait d'abord ici.
+> Version 0.2, à relire par Hoa et Noah : pré-devis (§7), précisions sur l'assistant (§6), règles des tickets et des emails en attente (§3 à §5), remarques de Noah (§8). Le front (`frontend/src/api/`) et le back (`backend/app/api/routes/`) suivent ce document. Tout changement se fait d'abord ici.
 
 ## 1. Règles communes
 
@@ -30,9 +30,11 @@ Format FastAPI. Les erreurs métier ont un code stable et un message affichable 
 
 | HTTP | Quand |
 |---|---|
-| 404 | Ticket ou email inconnu |
+| 404 | Ticket, email ou conversation inconnus (`conversation_inconnue` : expirée ou perdue au redémarrage) |
 | 409 | Action interdite dans l'état actuel, ou `version` périmée (`version_perimee`) |
 | 422 | Entrée invalide (liste d'erreurs standard de FastAPI) |
+| 500 | Erreur imprévue du serveur (`erreur_interne`) : un bug à signaler |
+| 502 | Le LLM a répondu, mais sa réponse est inutilisable (`extraction_illisible`) |
 | 429 | Quota LLM atteint, avec l'en-tête `Retry-After` et `retry_after_s` dans `detail` |
 | 503 | LLM, Neo4j ou SQL injoignable (`llm_indisponible`, `graphe_indisponible`, `base_indisponible`) |
 
@@ -180,10 +182,90 @@ Garanties du serveur :
 
 Si `sources` est vide, l'écran affiche « Réponse sans source, à vérifier ».
 
+- `status` vaut `info_manquante` quand un outil n'a pas pu conclure faute d'information : `missing` liste alors ce qu'il faut demander, et `answer` pose la question. Bruno répond par une nouvelle question dans la même conversation.
+- Les conversations sont gardées 2 heures en mémoire par le serveur, en attendant une table SQL. Après un redémarrage, l'ancien `conversation_id` répond 404 `conversation_inconnue` : l'écran propose de reposer la question.
+- `ticket_id` est accepté mais pas encore utilisé : il le sera quand les tickets existeront en SQL.
+
+### `GET /api/sante`
+
+`{ "api": "ok", "graphe": "ok" }`, ou 503 `graphe_indisponible`.
+
 La réponse peut prendre plus d'une minute quand le quota par minute est atteint. L'écran prévient, permet d'annuler et garde la question saisie. Erreurs : 429 `quota_atteint`, 503 `llm_indisponible` ou `graphe_indisponible`.
 
-## 7. Points à confirmer
+## 7. Pré-devis
+
+Bruno colle ou dicte ses notes de chantier et obtient une fiche chiffrée en brouillon. Le LLM ne fait que structurer les notes ; le serveur trouve les produits candidats, la TVA, la pose et les montants. Rien n'est enregistré ni envoyé : la validation et le passage en ticket sont à définir (§8).
+
+### `POST /api/pre-devis`
+
+```json
+{ "notes": "visite Gaudin 14/10\nsalon : baie 240 alu, dépose ok\n3 VR élec somfy\nmaison 1978" }
+```
+
+`notes` : 1 à 10 000 caractères. Réponse : un `PreDevis`. Erreurs : 429 `quota_atteint`, 502 `extraction_illisible`, 503 `llm_indisponible` ou `graphe_indisponible`.
+
+### `POST /api/pre-devis/recalcul`
+
+Recalcule sans LLM, en quelques millisecondes, quand Bruno choisit un autre produit, répond à une question ou corrige l'extraction.
+
+```json
+{ "extraction": { "...": "l'extraction du PreDevis, modifiée si besoin" },
+  "choices": { "a3f9c2d1": "KL-BAIE-GALAND-14" },
+  "depose_integrale": { "7be04e55": false },
+  "sw": { "PVC-FEN-CONF-04": 0.32 } }
+```
+
+- `choices` et `depose_integrale` sont indexés par l'`id` de la ligne, et `sw` par référence de produit. L'`id` est attribué par le serveur et reste le même d'un recalcul à l'autre : une ligne supprimée ou déplacée dans `extraction.items` ne fait pas glisser les réponses sur une autre ligne. Une réponse dont la ligne n'existe plus est ignorée.
+- Une réponse sur le chantier (âge, local professionnel, étage, zone ABF) se fait en modifiant `extraction.chantier`, par exemple `"age_logement_ans": 12`. Si la réponse ne vaut que pour certaines lignes, elle se met dans leur `extraction.items[].chantier_override` (par exemple la vitrine du commerce d'un immeuble de logements : `"local_professionnel": true`).
+- Pour séparer un ouvrage en deux lignes aux conditions différentes (6 fenêtres côté logements, 2 côté commerce), le front duplique l'item dans `extraction.items`, ajuste les quantités et les `chantier_override` : la ligne copiée reçoit un nouvel `id`.
+- Réponse : un `PreDevis`. Une référence qui n'est pas parmi les candidats est ignorée, avec l'alerte `choix_ignore`.
+
+### `PreDevis`
+
+| Champ | Contenu |
+|---|---|
+| `status`, `validated` | `brouillon` et `false` tant que Bruno n'a pas validé |
+| `warning` | Texte à afficher : aucun prix ne part sans validation |
+| `generated_at` | Date et heure, ISO 8601 avec fuseau |
+| `client` | `Connu<string>` |
+| `chantier` | `age_logement_ans`, `local_professionnel`, `etage_sans_ascenseur`, `hyper_centre_abf`, chacun en `Connu<T>`. L'âge est calculé par le serveur depuis l'année de construction, et `raw` le dit (« construit en 1978 ») |
+| `notes` | Explications des calculs du serveur, à afficher |
+| `lines` | `id` (stable), `rank` (ordre d'affichage), `label` (texte des notes), `room`, `type`, `chantier_override` (conditions propres à la ligne, qui remplacent celles du chantier : usage, étage…), `quantity` (`Connu<number>`), `selected_ref` ou `null`, `selected_by` (`proposition` ou `bruno`), `amount_ht` ou `null`, `candidates` |
+| `totals` | `complete`, `amount_ht`, `tva_by_rate` (`rate_pct`, `base_ht`, `amount`), `tva_amount`, `amount_ttc` : `null` tant que `complete` est faux. Sinon, `products_ht_without_labour` et `note` expliquent ce qui manque |
+| `missing` | Informations à demander, au format `missing` du §1, avec `scope` (`chantier` : à répondre pour tout le chantier ou ligne par ligne ; `line` : par ligne ; `product` : par produit), `lines` (`id` des lignes concernées) et `product_ref` (pour le Sw, qui dépend du produit) |
+| `to_clarify`, `off_quote` | Points ambigus des notes, et ce qui ne se chiffre pas (budget, délais, accès) |
+| `alerts` | `level` (`bloquant` ou `attention`), `code` (`aucun_produit`, `quantite_inconnue`, `choix_ignore`), `text` |
+| `extraction` | `client`, `chantier`, `items` (`id`, `description`, `room`, `type`, `material`, `quantity`, `width_cm`, `height_cm`, `leaves`, `motorisation`, `depose_integrale`, `details`, `chantier_override`), `to_clarify`, `off_quote`. À renvoyer à `/recalcul` |
+
+`type` : `fenetre`, `porte_fenetre`, `baie`, `porte_entree`, `volet_roulant`, `volet_battant`, `agencement` ou `autre`. Un type sans produit au catalogue (`volet_battant`, `autre`) donne une ligne sans candidat et l'alerte bloquante `aucun_produit`.
+
+### Candidat
+
+Chaque ligne liste **tous** les produits du catalogue du bon type, du plus pertinent au moins pertinent. Le premier est proposé par défaut ; Bruno clique sur un autre pour le choisir.
+
+| Champ | Contenu |
+|---|---|
+| `product_ref`, `label`, `category`, `supplier` | Le produit |
+| `score` | Pertinence (matériau, vantaux, motorisation, marque, dimensions) |
+| `pros`, `cons` | Textes à afficher : ce qui correspond aux notes, ce qui s'en écarte (dimensions hors standard : « prix à valider »), le moins cher, la TVA la plus basse |
+| `conditions` | Textes à afficher : ce qu'il faut pour chaque taux de TVA, dans l'ordre (« TVA 5,5 % si… », « Sinon, TVA 10 % si… »), et l'état de l'accord fournisseur |
+| `pricing` | `quantity`, `unit_price_ht`, `products_ht`, `labour_hours_per_unit`, `labour_rate_ht`, `labour_ht`, `amount_ht`, `tva_pct`, `tva_amount`, `amount_ttc`, `complete` |
+| `tva` | `status` (`determine`, `inconnu`, `aucune_regle`), `rule_code`, `mention` (à porter sur le devis), `note`, `sources` |
+| `labour` | `status` (`determine` ou `inconnu`), `base_hours`, `surcharge_pct` (majorations additionnées : dépose +25 % et étage +15 % donnent +40 %), `note` |
+| `missing` | Ce qu'il manque pour chiffrer ce candidat |
+| `sources` | `label`, `sheet`, `row` : ligne du catalogue, source catalogue, règle de TVA et texte réglementaire |
+
+Prix HT d'une ligne = (prix de vente de base HT + temps de pose majoré × taux horaire) × quantité. Tout est calculé en décimal exact. Le montant HT de chaque ligne est arrondi **une seule fois** au centime (0,5 vers le haut), et le total HT est la somme des lignes arrondies. La TVA est calculée **une fois par taux**, sur le total HT de ce taux (`tva_by_rate` : `rate_pct`, `base_ht`, `amount`). Le `tva_amount` d'un candidat est indicatif : il sert à comparer les candidats. Les remises fournisseur ne sont pas appliquées tant que Q6 n'est pas tranchée.
+
+## 8. Points à confirmer
 
 - Deux devis à l'étape « Envoyé » peuvent être le même (« doublon ? ») : ils comptent tous les deux dans le montant en attente, avec une `note`.
 - Les montants du suivi sont lus comme HT (hypothèse H11 de `graph/ontologie.md`).
 - Aucune adresse email de client n'existe dans les données : `recipient` vaut `null` jusqu'à la saisie de Bruno.
+
+Remarques de Noah :
+
+- **Une seule TVA par ticket ne suffit pas.** `tva.rate_pct` est au niveau du ticket, mais un même devis peut mêler plusieurs taux : la SCI Tilleuls a des logements (5,5 % ou 10 %) et un local commercial (20 %), et un volet hors seuil RGE passe à 10 % à côté de fenêtres à 5,5 %. Proposition : la TVA par ligne (`lines[].tva`), et au niveau du ticket un récapitulatif `tva_by_rate`, comme dans le pré-devis. Le pré-devis le fait déjà : chaque ligne peut avoir ses propres conditions (`chantier_override`, §7), donc son propre taux.
+- **La dépose intégrale se décide par ouvrage, pas par chantier.** Chez Gaudin, il y a dépose pour la baie mais pas forcément pour la fenêtre. Proposition : `depose_integrale` dans `lines[]`, et le retirer de `chantier`. Même remarque, à vérifier, pour `agencement_mobilier_pur`, qui dépend du produit (§3.6 de l'ontologie).
+- **Du pré-devis au ticket.** Quand Bruno valide un pré-devis, faut-il créer un ticket à l'étape `a_valider`, avec ses lignes et un brouillon d'email `envoi_devis` ? Il faudrait alors une route, par exemple `POST /api/pre-devis/validation`, qui enregistre en SQL qui a validé, quand, et avec quelle version des règles (`docs/axe_amelioration.md` §1).
+- **Le quota du LLM.** L'assistant et le pré-devis attendent eux-mêmes jusqu'à 60 s (`LLM_MAX_WAIT_S`) avant de répondre 429. Une réponse peut donc prendre une minute ou plus, comme le prévoit le §6.
