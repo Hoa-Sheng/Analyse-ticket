@@ -230,3 +230,14 @@ data/input_data/*
 !data/input_data/README.md
 *.xlsx
 *.csv
+
+# Front
+node_modules/
+frontend/playwright-report/
+frontend/test-results/
+frontend/e2e/captures/
+
+# Base SQLite locale
+*.db
+*.db-shm
+*.db-wal
