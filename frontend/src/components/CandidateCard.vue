@@ -10,31 +10,29 @@ defineEmits<{ choose: [] }>()
 
 <template>
   <article
-    class="rounded-control flex flex-col gap-3 border-2 p-4"
-    :class="selected ? 'border-cordeau bg-cordeau-pale' : 'border-trait bg-surface'"
+    class="rounded-control flex flex-col gap-3 border p-4"
+    :class="selected ? 'border-cordeau border-2 bg-cordeau-pale' : 'border-trait bg-surface'"
   >
-    <header>
-      <p class="font-bold">{{ candidate.label }}</p>
-      <p class="text-ardoise-claire wrap-anywhere">
-        {{ candidate.supplier }}, {{ candidate.product_ref }}
-      </p>
-    </header>
-    <dl class="flex flex-wrap gap-x-6 gap-y-1">
-      <div>
+    <header class="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
+      <div class="min-w-0 flex-1 basis-48">
+        <p class="font-bold break-words">{{ candidate.label }}</p>
+        <p class="text-ardoise-claire wrap-anywhere">
+          {{ candidate.supplier }}, {{ candidate.product_ref }}
+        </p>
+      </div>
+      <dl class="grid grid-cols-[auto_auto] gap-x-4 gap-y-0.5">
         <dt class="text-ardoise-claire">Total HT</dt>
-        <dd v-if="candidate.pricing.amount_ht !== null" class="tabular font-bold">
+        <dd v-if="candidate.pricing.amount_ht !== null" class="tabular text-right font-bold">
           {{ formatAmount(candidate.pricing.amount_ht) }}
         </dd>
-        <dd v-else class="text-chene font-bold">Inconnu</dd>
-      </div>
-      <div>
+        <dd v-else class="text-chene text-right font-bold">Inconnu</dd>
         <dt class="text-ardoise-claire">TVA</dt>
-        <dd v-if="candidate.pricing.tva_pct !== null" class="tabular font-bold">
+        <dd v-if="candidate.pricing.tva_pct !== null" class="tabular text-right font-bold">
           {{ formatRate(candidate.pricing.tva_pct) }}
         </dd>
-        <dd v-else class="text-chene font-bold">Inconnu</dd>
-      </div>
-    </dl>
+        <dd v-else class="text-chene text-right font-bold">Inconnu</dd>
+      </dl>
+    </header>
     <ul v-if="candidate.pros.length || candidate.cons.length" class="flex flex-col gap-1">
       <li v-for="text in candidate.pros" :key="text">
         <span class="text-vert font-bold">Pour :</span> {{ text }}
