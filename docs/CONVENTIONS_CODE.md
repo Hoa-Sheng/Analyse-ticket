@@ -58,6 +58,7 @@ Analyse-ticket/
 | Formatage et lint     | `ruff`              | `prettier` + `eslint`               |
 
 - **Langue [À valider]** : le code et les identifiants sont en anglais, la documentation et l'interface en français. Les termes métier sans équivalent clair (`devis`, `chantier`) peuvent rester en français, à condition d'être cohérents partout.
+  - **Validé pour l'API** (Noah, 2026-12-17) : les champs JSON échangés avec le front sont en anglais (`docs/api_contrat.md`), avec les termes métier ci-dessus en français. Le reste (noms dans le code Python) reste à valider.
 - Les fonctions Python ont des annotations de type.
 - Pas de code mort ni de `print` ou `console.log` de débogage dans une PR.
 

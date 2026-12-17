@@ -28,7 +28,6 @@ digraph schema {
       <tr><td align="left">mesure_thermique</td></tr>
       <tr><td align="left">type_mesure (Uw | Ud | DeltaR)</td></tr>
       <tr><td align="left">sw (vide pour les 14)</td></tr>
-      <tr><td align="left">alertes</td></tr>
       <tr><td align="left">feuille, ligne</td></tr>
     </table>>];
 
