@@ -1,14 +1,31 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/atkinson-hyperlegible-next';
 
+/* Les chiffres d'Atkinson ont un zéro barré, gênant dans les montants : ceux du système prennent leur place.
+   Sans police locale trouvée, Atkinson reste utilisée. */
+@font-face {
+  font-family: 'Chiffres';
+  src: local('Segoe UI'), local('Roboto'), local('Helvetica Neue');
+  font-weight: 400;
+  unicode-range: U+30-39;
+}
+@font-face {
+  font-family: 'Chiffres';
+  src: local('Segoe UI Bold'), local('Roboto Bold'), local('Helvetica Neue Bold');
+  font-weight: 700;
+  unicode-range: U+30-39;
+}
+
 @theme {
   /* Palette « ardoise et cordeau » : seule source des couleurs. */
   --color-*: initial;
   --color-ardoise: #26333f;
+  --color-ardoise-vive: #3a4a58;
   --color-ardoise-claire: #566573;
-  --color-craie: #eef1f3;
+  --color-craie: #f3f5f7;
   --color-surface: #ffffff;
   --color-cordeau: #1b57b0;
+  --color-cordeau-fonce: #154690;
   --color-crayon: #b3261e;
   --color-chene: #85560f;
   --color-vert: #2c6b45;
@@ -20,7 +37,7 @@
   --color-vert-pale: #dbeee2;
   --color-trait: #c7cfd6;
 
-  --font-sans: 'Atkinson Hyperlegible Next Variable', sans-serif;
+  --font-sans: 'Chiffres', 'Atkinson Hyperlegible Next Variable', sans-serif;
 
   /* Échelle de texte : rien sous 16 px pour le corps, 14 px réservé aux repères. */
   --text-xs: 0.875rem;
@@ -38,11 +55,12 @@
 
   --radius-control: 0.375rem;
   --radius-badge: 0.25rem;
+  --radius-panel: 0.5rem;
 
   --spacing-touch: 2.75rem;
   --spacing-touch-lg: 3rem;
   --spacing-nav: 4rem;
-  --spacing-sidebar: 16rem;
+  --spacing-sidebar: 15rem;
 }
 
 @layer base {

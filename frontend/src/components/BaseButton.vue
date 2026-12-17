@@ -10,8 +10,8 @@ withDefaults(
 )
 
 const VARIANT_CLASSES = {
-  primary: 'bg-cordeau text-surface border-cordeau',
-  secondary: 'bg-surface text-cordeau border-cordeau',
+  primary: 'bg-cordeau text-surface border-cordeau hover:bg-cordeau-fonce',
+  secondary: 'bg-surface text-ardoise border-ardoise-claire hover:bg-craie',
   danger: 'bg-crayon text-surface border-crayon',
 } as const
 </script>
@@ -21,7 +21,7 @@ const VARIANT_CLASSES = {
     :type="type"
     :disabled="disabled || loading"
     :aria-busy="loading || undefined"
-    class="min-h-touch-lg rounded-control inline-flex items-center justify-center gap-2 border-2 px-5 text-base font-bold disabled:cursor-not-allowed disabled:opacity-60"
+    class="min-h-touch-lg rounded-control inline-flex items-center justify-center gap-2 border px-4 text-base font-bold lg:min-h-touch disabled:cursor-not-allowed disabled:opacity-60"
     :class="VARIANT_CLASSES[variant]"
   >
     <svg

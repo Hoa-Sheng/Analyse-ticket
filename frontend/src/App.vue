@@ -62,17 +62,24 @@ watch(
       aria-label="Navigation principale"
       class="bg-ardoise text-surface pb-[env(safe-area-inset-bottom)] fixed inset-x-0 bottom-0 z-20 [--focus-color:var(--color-surface)] lg:inset-y-0 lg:right-auto lg:w-sidebar lg:pb-0"
     >
-      <p class="text-xl font-bold hidden px-5 py-6 lg:block">Ateliers Michel</p>
+      <p class="hidden items-center gap-3 px-5 pt-6 pb-8 text-lg font-bold lg:flex">
+        <!-- Deux pièces assemblées à mi-bois. -->
+        <svg class="size-8 shrink-0" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true">
+          <path d="M3 4h9v8h8v8h-8v8H3z" />
+          <path d="M14 4h15v24H14v-6h8V10h-8z" opacity=".55" />
+        </svg>
+        Ateliers Michel
+      </p>
       <ul class="grid grid-cols-5 lg:block lg:px-3">
         <li v-for="item in NAV_ITEMS" :key="item.to">
           <RouterLink
             :to="item.to"
             :exact-active-class="item.exact ? 'is-current' : ''"
             :active-class="item.exact ? '' : 'is-current'"
-            class="min-h-nav border-t-4 border-transparent flex flex-col items-center justify-center gap-1 text-[min(0.875rem,4vw)] lg:text-base [&.is-current]:border-surface [&.is-current]:font-bold lg:min-h-touch-lg lg:flex-row lg:justify-start lg:gap-3 lg:rounded-control lg:border-t-0 lg:border-l-4 lg:px-3"
+            class="min-h-nav border-t-4 border-transparent flex flex-col items-center justify-center gap-1 text-[min(0.875rem,4vw)] lg:text-base [&.is-current]:border-surface [&.is-current]:font-bold hover:bg-ardoise-vive lg:[&.is-current]:bg-ardoise-vive lg:min-h-touch lg:mb-1 lg:flex-row lg:justify-start lg:gap-3 lg:rounded-control lg:border-t-0 lg:px-3"
           >
             <svg
-              class="size-6 shrink-0"
+              class="size-6 shrink-0 lg:size-5"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"

@@ -11,7 +11,7 @@ const STYLES: Record<Step, string> = {
   en_cours: 'bg-ardoise text-surface border-ardoise',
   info_manquante: 'bg-chene-pale text-chene border-chene',
   a_valider: 'bg-ardoise-pale text-ardoise border-ardoise',
-  envoye: 'bg-surface text-ardoise border-ardoise border-2',
+  envoye: 'bg-cordeau-pale text-cordeau-fonce border-cordeau',
   accepte: 'bg-vert-pale text-vert border-vert',
   refuse: 'bg-crayon-pale text-crayon border-crayon',
 }
@@ -28,12 +28,12 @@ const icon = computed(() => ICONS[props.step])
 
 <template>
   <span
-    class="rounded-badge inline-flex min-h-7 items-center gap-1.5 border px-2 text-base font-bold"
+    class="rounded-badge inline-flex min-h-6 items-center gap-1 border px-2 text-xs font-bold whitespace-nowrap"
     :class="STYLES[step]"
   >
     <svg
       v-if="icon"
-      class="size-4"
+      class="size-3.5"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"

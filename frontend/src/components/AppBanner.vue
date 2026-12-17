@@ -11,7 +11,7 @@ defineProps<{
   <div
     role="region"
     aria-label="Mode de l’application"
-    class="bg-chene-pale text-ardoise border-chene border-b-2 px-4 py-2 text-base"
+    class="bg-chene-pale text-ardoise px-4 py-1.5 text-xs lg:px-8"
   >
     <p>
       <strong class="font-bold">{{ text }}.</strong>
