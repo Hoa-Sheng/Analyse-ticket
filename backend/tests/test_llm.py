@@ -93,6 +93,27 @@ class Bascule(unittest.TestCase):
             c.chat([])
         self.assertEqual(c.chat([]).provider, "a")
 
+    def test_quota_atteint_partout_on_attend_puis_reessaye(self):
+        waits = []
+        transport = FakeTransport({"a": [llm.HTTPStatusError(429, "", retry_after=12), answer("après attente")],
+                                   "b": [llm.HTTPStatusError(429, "", retry_after=20)]})
+        c = llm.LLMClient(PROVIDERS, transport=transport, clock=Clock(), sleep=waits.append, max_wait_s=60)
+        self.assertEqual(c.chat([]).content, "après attente")
+        self.assertEqual(waits, [12.5])
+
+    def test_attente_trop_longue_on_abandonne(self):
+        waits = []
+        transport = FakeTransport({"a": [llm.HTTPStatusError(429, "", retry_after=300)], "b": [TimeoutError()]})
+        c = llm.LLMClient(PROVIDERS, transport=transport, clock=Clock(), sleep=waits.append, max_wait_s=60)
+        with self.assertRaises(llm.AllProvidersFailed):
+            c.chat([])
+        self.assertEqual(waits, [])
+
+    def test_delai_lu_dans_la_reponse(self):
+        self.assertEqual(llm.retry_delay({"retry-after": "7"}, ""), 7.0)
+        self.assertEqual(llm.retry_delay({}, "Please try again in 1m2.5s."), 62.5)
+        self.assertIsNone(llm.retry_delay({}, "erreur"))
+
     def test_reponse_mal_formee_bascule(self):
         c, _ = client({"a": [{"choices": []}], "b": [answer()]})
         self.assertEqual(c.chat([]).provider, "b")
@@ -118,17 +139,17 @@ class AppelsOutils(unittest.TestCase):
 
 class Configuration(unittest.TestCase):
     def test_ordre_et_prereglages(self):
-        env = {"LLM_PROVIDERS": "xai, groq ,ollama", "XAI_API_KEY": "k1", "XAI_MODEL": "m1",
-               "GROQ_API_KEY": "k2", "GROQ_MODEL": "m2", "OLLAMA_MODEL": "m3"}
+        env = {"LLM_PROVIDERS": "groq, mistral ,ollama", "GROQ_API_KEY": "k1", "GROQ_MODEL": "m1",
+               "MISTRAL_API_KEY": "k2", "MISTRAL_MODEL": "m2", "OLLAMA_MODEL": "m3"}
         providers = llm.providers_from_env(env)
-        self.assertEqual([p.name for p in providers], ["xai", "groq", "ollama"])
-        self.assertEqual(providers[0].base_url, "https://api.x.ai/v1")
+        self.assertEqual([p.name for p in providers], ["groq", "mistral", "ollama"])
+        self.assertEqual(providers[0].base_url, "https://api.groq.com/openai/v1")
         self.assertIsNone(providers[2].api_key)
 
     def test_variables_manquantes(self):
         with self.assertRaises(ValueError) as ctx:
-            llm.providers_from_env({"LLM_PROVIDERS": "xai,maison"})
-        for var in ("XAI_API_KEY", "XAI_MODEL", "MAISON_BASE_URL"):
+            llm.providers_from_env({"LLM_PROVIDERS": "groq,maison"})
+        for var in ("GROQ_API_KEY", "GROQ_MODEL", "MAISON_BASE_URL"):
             self.assertIn(var, str(ctx.exception))
         with self.assertRaises(ValueError):
             llm.providers_from_env({})

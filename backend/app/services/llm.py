@@ -6,11 +6,12 @@ les appels d'outils gardent le même format d'un fournisseur à l'autre, ce qui 
 basculer en cours de conversation.
 
 Configuration (variables d'environnement ou .env à la racine, voir .env.example) :
-    LLM_PROVIDERS=xai,groq         ordre d'essai, séparé par des virgules
-    XAI_API_KEY=...  XAI_MODEL=... une clé et un modèle par fournisseur (préfixe en majuscules)
-    XAI_BASE_URL=...               optionnel : remplace l'adresse du préréglage
+    LLM_PROVIDERS=groq, mistral         ordre d'essai, séparé par des virgules
+    GROQ_API_KEY=...  GROQ_MODEL=... une clé et un modèle par fournisseur (préfixe en majuscules)
+    GROQ_BASE_URL=...               optionnel : remplace l'adresse du préréglage
     LLM_TIMEOUT_S=30               optionnel : délai d'attente d'une réponse
     LLM_COOLDOWN_S=60              optionnel : durée pendant laquelle un fournisseur en panne est sauté
+    LLM_MAX_WAIT_S=60              optionnel : attente maximale quand tous les fournisseurs ont atteint leur quota
 
 Essai rapide : python backend/app/services/llm.py "Bonjour"
 Modèles disponibles : python backend/app/services/llm.py --models
@@ -21,6 +22,7 @@ Le LLM extrait, reformule et choisit les outils ; il ne calcule ni prix ni TVA
 import json
 import logging
 import os
+import re
 import socket
 import sys
 import time
@@ -36,7 +38,6 @@ ROOT = Path(__file__).resolve().parents[3]
 
 # Adresse de l'API compatible OpenAI de chaque fournisseur connu.
 PRESETS = {
-    "xai": "https://api.x.ai/v1",                                       # Grok
     "groq": "https://api.groq.com/openai/v1",                           # Groq
     "mistral": "https://api.mistral.ai/v1",
     "gemini": "https://generativelanguage.googleapis.com/v1beta/openai",
@@ -78,9 +79,9 @@ class Reply:
 
 
 class ProviderError(Exception):
-    def __init__(self, provider: str, reason: str, pause: bool):
+    def __init__(self, provider: str, reason: str, pause: bool, retry_after: float | None = None):
         super().__init__(f"{provider} : {reason}")
-        self.provider, self.reason, self.pause = provider, reason, pause
+        self.provider, self.reason, self.pause, self.retry_after = provider, reason, pause, retry_after
 
 
 class AllProvidersFailed(Exception):
@@ -91,9 +92,19 @@ class AllProvidersFailed(Exception):
 
 
 class HTTPStatusError(Exception):
-    def __init__(self, status: int, body: str):
+    def __init__(self, status: int, body: str, retry_after: float | None = None):
         super().__init__(f"HTTP {status}")
-        self.status, self.body = status, body
+        self.status, self.body, self.retry_after = status, body, retry_after
+
+
+def retry_delay(headers, body: str) -> float | None:
+    """Délai avant de réessayer : en-tête Retry-After, sinon « try again in 1m2.5s » dans le message."""
+    try:
+        return float(headers.get("retry-after"))
+    except (TypeError, ValueError):
+        pass
+    match = re.search(r"try again in (?:(\d+)m)?([\d.]+)s", body)
+    return int(match[1] or 0) * 60 + float(match[2]) if match else None
 
 
 Transport = Callable[[str, dict, dict, float], dict]
@@ -106,17 +117,19 @@ def post_json(url: str, headers: dict, body: dict, timeout: float) -> dict:
         with urllib.request.urlopen(request, timeout=timeout) as response:
             return json.loads(response.read().decode("utf-8"))
     except urllib.error.HTTPError as error:
-        raise HTTPStatusError(error.code, error.read()[:300].decode("utf-8", "replace")) from None
+        body = error.read()[:600].decode("utf-8", "replace")
+        raise HTTPStatusError(error.code, body, retry_delay(error.headers, body)) from None
 
 
 class LLMClient:
     def __init__(self, providers: list[Provider], *, timeout_s: float = 30, cooldown_s: float = 60,
-                 transport: Transport = post_json, clock: Callable[[], float] = time.monotonic):
+                 max_wait_s: float = 60, transport: Transport = post_json,
+                 clock: Callable[[], float] = time.monotonic, sleep: Callable[[float], None] = time.sleep):
         if not providers:
             raise ValueError("Au moins un fournisseur de LLM est nécessaire")
         self.providers = providers
-        self.timeout_s, self.cooldown_s = timeout_s, cooldown_s
-        self.transport, self.clock = transport, clock
+        self.timeout_s, self.cooldown_s, self.max_wait_s = timeout_s, cooldown_s, max_wait_s
+        self.transport, self.clock, self.sleep = transport, clock, sleep
         self.paused_until: dict[str, float] = {}
 
     def chat(self, messages: list[dict], *, tools: list[dict] | None = None,
@@ -124,8 +137,25 @@ class LLMClient:
         """Essaie les fournisseurs dans l'ordre et renvoie la première réponse valide.
 
         Un fournisseur en pause est sauté. Si tous le sont, on les réessaie quand même :
-        mieux vaut une tentative de plus qu'un refus sans essai.
+        mieux vaut une tentative de plus qu'un refus sans essai. Si tous ont échoué et que l'un
+        d'eux indique quand réessayer (quota par minute dépassé), on attend et on recommence,
+        tant que l'attente totale ne dépasse pas max_wait_s secondes.
         """
+        waited = 0.0
+        while True:
+            try:
+                return self._try_all(messages, tools, temperature, json_output)
+            except AllProvidersFailed as failure:
+                delays = [e.retry_after for e in failure.errors if e.retry_after is not None]
+                if not delays or waited + min(delays) > self.max_wait_s:
+                    raise
+                wait = min(delays) + 0.5
+                log.warning("Quota atteint chez tous les fournisseurs, nouvel essai dans %.0f s", wait)
+                self.sleep(wait)
+                waited += wait
+                self.paused_until.clear()
+
+    def _try_all(self, messages, tools, temperature, json_output) -> Reply:
         now = self.clock()
         ready = [p for p in self.providers if self.paused_until.get(p.name, 0) <= now]
         errors = []
@@ -153,8 +183,10 @@ class LLMClient:
         try:
             data = self.transport(f"{provider.base_url.rstrip('/')}/chat/completions", headers, body, self.timeout_s)
         except HTTPStatusError as error:
-            raise ProviderError(provider.name, f"HTTP {error.status} {error.body[:120]}",
-                                pause=error.status in PAUSE_STATUSES or error.status in (401, 403)) from None
+            detail = re.sub(r"org_\w+", "org_***", error.body)   # identifiant de compte masqué dans les journaux
+            raise ProviderError(provider.name, f"HTTP {error.status} {detail[:120]}",
+                                pause=error.status in PAUSE_STATUSES or error.status in (401, 403),
+                                retry_after=error.retry_after) from None
         except (TimeoutError, socket.timeout):
             raise ProviderError(provider.name, f"pas de réponse en {self.timeout_s:g} s", pause=True) from None
         except (urllib.error.URLError, OSError) as error:
@@ -214,7 +246,8 @@ def providers_from_env(env: dict[str, str]) -> list[Provider]:
 def client_from_env(env: dict[str, str] | None = None) -> LLMClient:
     env = read_env() if env is None else env
     return LLMClient(providers_from_env(env), timeout_s=float(env.get("LLM_TIMEOUT_S") or 30),
-                     cooldown_s=float(env.get("LLM_COOLDOWN_S") or 60))
+                     cooldown_s=float(env.get("LLM_COOLDOWN_S") or 60),
+                     max_wait_s=float(env.get("LLM_MAX_WAIT_S") or 60))
 
 
 def list_models(provider: Provider, timeout_s: float = 30) -> list[str]:
