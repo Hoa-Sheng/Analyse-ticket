@@ -1,11 +1,14 @@
 import { request } from './client'
 import type {
+  AssistantReply,
   Dashboard,
   Email,
   EmailKind,
   EmailStatus,
   EmailSummary,
   Meta,
+  PreDevis,
+  PreDevisRecalc,
   TicketDetail,
   TicketFilter,
   TicketPage,
@@ -54,3 +57,18 @@ export const sendEmail = (
 ) => request<Email>(`/emails/${id}/send`, { method: 'POST', body: confirmed })
 export const cancelEmail = (id: number, version: number) =>
   request<Email>(`/emails/${id}/cancel`, { method: 'POST', body: { version } })
+
+export const createPreDevis = (notes: string, signal?: AbortSignal) =>
+  request<PreDevis>('/pre-devis', { method: 'POST', body: { notes }, signal })
+export const recalcPreDevis = (change: PreDevisRecalc) =>
+  request<PreDevis>('/pre-devis/recalcul', { method: 'POST', body: change })
+export const askAssistant = (
+  question: string,
+  conversationId: string | null,
+  signal?: AbortSignal,
+) =>
+  request<AssistantReply>('/assistant/questions', {
+    method: 'POST',
+    body: { question, conversation_id: conversationId },
+    signal,
+  })

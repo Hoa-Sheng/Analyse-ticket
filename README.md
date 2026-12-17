@@ -33,17 +33,19 @@ cd frontend; npm run typecheck; npm run lint; npm run test; npm run e2e
 
 ### Configuration
 
-| Variable | Rôle | Par défaut |
-|---|---|---|
-| `DATABASE_PATH` | Fichier SQLite | `db/local.db` |
-| `DATA_MODE` | `demo` ou `reel`, commande le bandeau | `demo` |
-| `EMAIL_MODE` | `simulation` : aucun email ne part. `smtp` : refusé au démarrage tant qu'il n'est pas construit | `simulation` |
-| `DEMO_TODAY` | Fixe la date du jour, seulement en mode `demo` | date réelle |
-| `SMTP_ALLOWED_RECIPIENTS`, `APP_PASSWORD` | Exigés par le futur mode `smtp` | vides |
+| Variable                                  | Rôle                                                                                            | Par défaut    |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------- | ------------- |
+| `DATABASE_PATH`                           | Fichier SQLite                                                                                  | `db/local.db` |
+| `DATA_MODE`                               | `demo` ou `reel`, commande le bandeau                                                           | `demo`        |
+| `EMAIL_MODE`                              | `simulation` : aucun email ne part. `smtp` : refusé au démarrage tant qu'il n'est pas construit | `simulation`  |
+| `DEMO_TODAY`                              | Fixe la date du jour, seulement en mode `demo`                                                  | date réelle   |
+| `SMTP_ALLOWED_RECIPIENTS`, `APP_PASSWORD` | Exigés par le futur mode `smtp`                                                                 | vides         |
 
 ### Limites actuelles
 
 - Les tickets, les clients et les emails sont inventés. Aucun email ne part.
+- Les écrans Pré-devis et Assistant ont besoin de Neo4j démarré et d'une clé LLM dans `.env` (voir `.env.example`). Sans eux, le reste de l'application marche et ces deux écrans disent ce qui manque.
+- Un pré-devis n'est pas enregistré : il disparaît quand on ferme ou recharge la page.
 - Le taux de TVA affiché est enregistré avec les données. Si l'âge du logement, le local professionnel ou l'agencement change, il devient « À recalculer » : le calcul (`regles.py`) n'est pas encore branché.
 - L'assistant n'est pas encore branché.
 - L'accès n'est pas protégé : ne pas mettre en ligne.
@@ -53,6 +55,7 @@ Les échanges entre l'écran et l'API sont décrits dans `docs/api_contrat.md`.
 ## Importer les sources de Bruno
 
 Prérequis :
+
 - Python 3.12 (aucun paquet à installer) ;
 - [Tesseract](https://github.com/UB-Mannheim/tesseract/wiki) 5 dans le `PATH`, pour lire les factures scannées ;
 - le pack extrait dans `data/input_data/` (voir `data/input_data/README.md`).

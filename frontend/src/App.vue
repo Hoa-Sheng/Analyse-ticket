@@ -11,6 +11,8 @@ const NAV_ITEMS = [
   { to: '/', label: 'Accueil', exact: true, icon: 'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10' },
   { to: '/tickets', label: 'Tickets', exact: false, icon: 'M4 6h16M4 12h16M4 18h10' },
   { to: '/emails', label: 'Emails', exact: false, icon: 'M3 6h18v12H3zM3 7l9 7 9-7' },
+  { to: '/pre-devis', label: 'Pré-devis', exact: false, icon: 'M6 3h9l4 4v14H6zM9 12h7M9 16h7' },
+  { to: '/assistant', label: 'Assistant', exact: false, icon: 'M4 4h16v12H11l-5 4v-4H4z' },
 ]
 
 const main = ref<HTMLElement | null>(null)
@@ -61,13 +63,13 @@ watch(
       class="bg-ardoise text-surface pb-[env(safe-area-inset-bottom)] fixed inset-x-0 bottom-0 z-20 [--focus-color:var(--color-surface)] lg:inset-y-0 lg:right-auto lg:w-sidebar lg:pb-0"
     >
       <p class="text-xl font-bold hidden px-5 py-6 lg:block">Ateliers Michel</p>
-      <ul class="grid grid-cols-3 lg:block lg:px-3">
+      <ul class="grid grid-cols-5 lg:block lg:px-3">
         <li v-for="item in NAV_ITEMS" :key="item.to">
           <RouterLink
             :to="item.to"
             :exact-active-class="item.exact ? 'is-current' : ''"
             :active-class="item.exact ? '' : 'is-current'"
-            class="min-h-nav border-t-4 border-transparent flex flex-col items-center justify-center gap-1 text-base [&.is-current]:border-surface [&.is-current]:font-bold lg:min-h-touch-lg lg:flex-row lg:justify-start lg:gap-3 lg:rounded-control lg:border-t-0 lg:border-l-4 lg:px-3"
+            class="min-h-nav border-t-4 border-transparent flex flex-col items-center justify-center gap-1 text-[min(0.875rem,4vw)] lg:text-base [&.is-current]:border-surface [&.is-current]:font-bold lg:min-h-touch-lg lg:flex-row lg:justify-start lg:gap-3 lg:rounded-control lg:border-t-0 lg:border-l-4 lg:px-3"
           >
             <svg
               class="size-6 shrink-0"

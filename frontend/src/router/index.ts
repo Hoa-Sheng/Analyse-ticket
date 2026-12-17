@@ -44,6 +44,18 @@ export const router = createRouter({
       props: true,
     },
     {
+      path: '/pre-devis',
+      name: 'pre-devis',
+      meta: { title: 'Pré-devis' },
+      component: () => import('@/views/PreDevisView.vue'),
+    },
+    {
+      path: '/assistant',
+      name: 'assistant',
+      meta: { title: 'Assistant' },
+      component: () => import('@/views/AssistantView.vue'),
+    },
+    {
       path: '/:pathMatch(.*)*',
       name: 'not-found',
       meta: { title: 'Page introuvable' },

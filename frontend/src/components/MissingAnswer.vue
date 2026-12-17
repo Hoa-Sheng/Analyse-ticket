@@ -50,6 +50,7 @@ async function submit() {
       <BaseButton
         v-for="choice in missing.choices"
         :key="String(choice.value)"
+        class="wrap-anywhere"
         variant="secondary"
         :disabled="busy"
         @click="save(choice.value)"
