@@ -31,7 +31,9 @@ async function toApiError(response: Response): Promise<ApiError> {
   return new ApiError(
     response.status,
     'serveur',
-    'Le serveur a un problème. Réessaie dans un instant ; ta saisie est gardée.',
+    body === null // notre API répond toujours en JSON : sans JSON, c'est qu'elle n'est pas lancée
+      ? 'Le serveur ne répond pas. Vérifie qu’il est lancé, puis réessaie.'
+      : 'Le serveur a un problème. Réessaie dans un instant ; ta saisie est gardée.',
   )
 }
 
