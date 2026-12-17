@@ -10,13 +10,26 @@ python -m venv env
 env\Scripts\python -m pip install -r requirements-dev.txt
 cd frontend; npm ci; cd ..
 env\Scripts\python db/seed_demo.py                 # crée db/local.db avec 24 tickets inventés
+```
 
+Ensuite, double-clique sur `lancer.cmd` : il démarre l'API et l'écran, puis ouvre le navigateur. À la main, il faut **deux** terminaux, un seul ne suffit pas :
+
+```powershell
 # Terminal 1 : l'API, sur http://127.0.0.1:8000
-$env:DEMO_TODAY = "2026-12-17"                      # date des données de démonstration
 env\Scripts\python -m uvicorn app.main:app --app-dir backend
 
 # Terminal 2 : l'écran, sur http://localhost:5173
 cd frontend; npm run dev
+```
+
+### Utiliser les données de Bruno
+
+Copier `.env.example` en `.env`, le remplir, puis charger les deux bases une seule fois :
+
+```powershell
+env\Scripts\python ingestion/import_sources.py      # lit les fichiers du pack, écrit data/extracted/
+env\Scripts\python graph/load_graph.py             # produits et règles, dans Neo4j
+env\Scripts\python db/load_activity.py             # devis et planning, dans db/reel.db
 ```
 
 `env\Scripts\python db/seed_demo.py --reset` remet les données de démonstration à zéro.
@@ -32,6 +45,8 @@ cd frontend; npm run typecheck; npm run lint; npm run test; npm run e2e
 ```
 
 ### Configuration
+
+Dans le fichier `.env` à la racine, ou en variables d'environnement, qui passent avant. Relancer l'API après un changement.
 
 | Variable                                  | Rôle                                                                                            | Par défaut    |
 | ----------------------------------------- | ----------------------------------------------------------------------------------------------- | ------------- |
