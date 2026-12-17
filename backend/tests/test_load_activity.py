@@ -155,7 +155,9 @@ def test_load_merges_client_written_in_capitals(conn):
     load_activity.load(conn, quotes, [])
     names = [r["name"] for r in conn.execute("SELECT name FROM clients ORDER BY id")]
     assert names == ["Mme Exemple", "M. Autre"]
-    assert conn.execute("SELECT COUNT(DISTINCT client_id) FROM tickets").fetchone()[0] == 2
+    assert (
+        conn.execute("SELECT COUNT(DISTINCT client_id) FROM tickets").fetchone()[0] == 2
+    )
 
 
 def test_load_skips_doublon_line_and_notes_it(conn):
@@ -167,9 +169,16 @@ def test_load_skips_doublon_line_and_notes_it(conn):
     load_activity.load(conn, quotes, [])
     refs = [r[0] for r in conn.execute("SELECT reference FROM tickets ORDER BY id")]
     assert refs == ["C1", "C2"]
-    first = conn.execute("SELECT duplicate_possible FROM tickets WHERE reference = 'C1'")
+    first = conn.execute(
+        "SELECT duplicate_possible FROM tickets WHERE reference = 'C1'"
+    )
     assert first.fetchone()[0] == 1
-    assert conn.execute("SELECT duplicate_possible FROM tickets WHERE reference = 'C2'").fetchone()[0] == 0
+    assert (
+        conn.execute(
+            "SELECT duplicate_possible FROM tickets WHERE reference = 'C2'"
+        ).fetchone()[0]
+        == 0
+    )
     notes = [
         r[0]
         for r in conn.execute(
@@ -193,7 +202,9 @@ def test_load_floor_without_lift_is_known_only_when_written(conn):
         for r in conn.execute("SELECT reference, etage_sans_ascenseur FROM tickets")
     }
     assert flags == {"D1": 1, "D2": None, "D3": None}  # inconnu, jamais 0
-    raw = conn.execute("SELECT chantier_raw FROM tickets WHERE reference = 'D1'").fetchone()[0]
+    raw = conn.execute(
+        "SELECT chantier_raw FROM tickets WHERE reference = 'D1'"
+    ).fetchone()[0]
     assert "3e étage sans asc." in raw
 
 

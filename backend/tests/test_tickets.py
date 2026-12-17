@@ -234,6 +234,24 @@ def test_dashboard_matches_filtered_lists(client):
     )
 
 
+def test_dashboard_steps_cover_every_ticket(client):
+    steps = client.get("/api/dashboard").json()["steps"]
+    assert len(steps) == 8  # une étape vide reste affichée, à zéro
+    for s in steps:
+        listed = client.get(f"/api/tickets?{query(s['filter'])}").json()
+        assert s["count"] == listed["total"]
+    total = client.get("/api/tickets").json()["total"]
+    assert sum(s["count"] for s in steps) == total
+
+
+def test_amount_change_keeps_the_previous_amount(client):
+    for ticket_id, old in ((11, "2 150,00 €"), (10, "inconnu")):
+        r = patch(client, ticket_id, amount_ht=2500)
+        assert r.status_code == 200
+        texts = [h["text"] for h in r.json()["history"]]
+        assert f"Montant HT du devis : {old} puis 2 500,00 €." in texts
+
+
 def test_dashboard_todo_and_jobs(client):
     d = client.get("/api/dashboard").json()
     kinds = [t["kind"] for t in d["todo"]]
