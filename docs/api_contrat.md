@@ -215,7 +215,7 @@ Recalcule sans LLM, en quelques millisecondes, quand Bruno choisit un autre prod
   "sw": { "PVC-FEN-CONF-04": 0.32 } }
 ```
 
-- `choices` et `depose_integrale` sont indexés par l'`id` de la ligne, et `sw` par référence de produit. L'`id` est attribué par le serveur et reste le même d'un recalcul à l'autre : une ligne supprimée ou déplacée dans `extraction.items` ne fait pas glisser les réponses sur une autre ligne. Une réponse dont la ligne n'existe plus est ignorée.
+- `choices` et `depose_integrale` sont indexés par l'`id` de la ligne, et `sw` par référence de produit. `sw` est compris entre 0 et 1, sinon 422. L'`id` est attribué par le serveur et reste le même d'un recalcul à l'autre : une ligne supprimée ou déplacée dans `extraction.items` ne fait pas glisser les réponses sur une autre ligne. Une réponse dont la ligne n'existe plus est ignorée.
 - Une réponse sur le chantier (âge, local professionnel, étage, zone ABF) se fait en modifiant `extraction.chantier`, par exemple `"age_logement_ans": 12`. Si la réponse ne vaut que pour certaines lignes, elle se met dans leur `extraction.items[].chantier_override` (par exemple la vitrine du commerce d'un immeuble de logements : `"local_professionnel": true`).
 - Pour séparer un ouvrage en deux lignes aux conditions différentes (6 fenêtres côté logements, 2 côté commerce), le front duplique l'item dans `extraction.items`, ajuste les quantités et les `chantier_override` : la ligne copiée reçoit un nouvel `id`.
 - Réponse : un `PreDevis`. Une référence qui n'est pas parmi les candidats est ignorée, avec l'alerte `choix_ignore`.
@@ -231,7 +231,7 @@ Recalcule sans LLM, en quelques millisecondes, quand Bruno choisit un autre prod
 | `chantier` | `age_logement_ans`, `local_professionnel`, `etage_sans_ascenseur`, `hyper_centre_abf`, chacun en `Connu<T>`. L'âge est calculé par le serveur depuis l'année de construction, et `raw` le dit (« construit en 1978 ») |
 | `notes` | Explications des calculs du serveur, à afficher |
 | `lines` | `id` (stable), `rank` (ordre d'affichage), `label` (texte des notes), `room`, `type`, `chantier_override` (conditions propres à la ligne, qui remplacent celles du chantier : usage, étage…), `quantity` (`Connu<number>`), `selected_ref` ou `null`, `selected_by` (`proposition` ou `bruno`), `amount_ht` ou `null`, `candidates` |
-| `totals` | `complete`, `amount_ht`, `tva_by_rate` (`rate_pct`, `base_ht`, `amount`), `tva_amount`, `amount_ttc` : `null` tant que `complete` est faux. Sinon, `products_ht_without_labour` et `note` expliquent ce qui manque |
+| `totals` | `complete`, `amount_ht`, `tva_by_rate` (`rate_pct`, `base_ht`, `amount`), `tva_amount`, `amount_ttc` : `null` tant que `complete` est faux. Une quantité inconnue suffit à le rendre faux. Sinon, `products_ht_without_labour` et `note` expliquent ce qui manque |
 | `missing` | Informations à demander, au format `missing` du §1, avec `scope` (`chantier` : à répondre pour tout le chantier ou ligne par ligne ; `line` : par ligne ; `product` : par produit), `lines` (`id` des lignes concernées) et `product_ref` (pour le Sw, qui dépend du produit) |
 | `to_clarify`, `off_quote` | Points ambigus des notes, et ce qui ne se chiffre pas (budget, délais, accès) |
 | `alerts` | `level` (`bloquant` ou `attention`), `code` (`aucun_produit`, `quantite_inconnue`, `choix_ignore`), `text` |

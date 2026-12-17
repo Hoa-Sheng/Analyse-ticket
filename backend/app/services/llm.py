@@ -204,6 +204,8 @@ def parse_reply(provider: Provider, data: dict) -> Reply:
         message = data["choices"][0]["message"]
         calls = [ToolCall(c["id"], c["function"]["name"], json.loads(c["function"].get("arguments") or "{}"))
                  for c in message.get("tool_calls") or []]
+        for call in calls:   # « null » ou une liste : l'outil dira au LLM ce qui manque
+            call.arguments = call.arguments if isinstance(call.arguments, dict) else {}
     except (KeyError, IndexError, TypeError) as error:
         raise ProviderError(provider.name, f"réponse mal formée ({error!r})", pause=False) from None
     except json.JSONDecodeError:
