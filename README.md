@@ -22,6 +22,8 @@ env\Scripts\python -m uvicorn app.main:app --app-dir backend
 cd frontend; npm run dev
 ```
 
+Les données de démonstration sont faites pour le 17/12/2026 : mettre `DEMO_TODAY=2026-12-17` dans `.env`, sinon les retards se décalent. `env\Scripts\python db/seed_demo.py --reset` les remet à zéro.
+
 ### Utiliser les données de Bruno
 
 Copier `.env.example` en `.env`, le remplir, puis charger les deux bases une seule fois :
@@ -31,8 +33,6 @@ env\Scripts\python ingestion/import_sources.py      # lit les fichiers du pack, 
 env\Scripts\python graph/load_graph.py             # produits et règles, dans Neo4j
 env\Scripts\python db/load_activity.py             # devis et planning, dans db/reel.db
 ```
-
-`env\Scripts\python db/seed_demo.py --reset` remet les données de démonstration à zéro.
 
 Pour l'ouvrir sur un téléphone du même Wi-Fi : `npm run dev -- --host`, puis l'adresse « Network » affichée. L'application n'a pas encore de mot de passe : à faire seulement sur un réseau de confiance.
 
@@ -58,11 +58,10 @@ Dans le fichier `.env` à la racine, ou en variables d'environnement, qui passen
 
 ### Limites actuelles
 
-- Les tickets, les clients et les emails sont inventés. Aucun email ne part.
+- En mode `demo`, les tickets, les clients et les emails sont inventés. Aucun email ne part, dans aucun mode.
 - Les écrans Pré-devis et Assistant ont besoin de Neo4j démarré et d'une clé LLM dans `.env` (voir `.env.example`). Sans eux, le reste de l'application marche et ces deux écrans disent ce qui manque.
 - Un pré-devis n'est pas enregistré : il disparaît quand on ferme ou recharge la page.
 - Le taux de TVA affiché est enregistré avec les données. Si l'âge du logement, le local professionnel ou l'agencement change, il devient « À recalculer » : le calcul (`regles.py`) n'est pas encore branché.
-- L'assistant n'est pas encore branché.
 - L'accès n'est pas protégé : ne pas mettre en ligne.
 
 Les échanges entre l'écran et l'API sont décrits dans `docs/api_contrat.md`.

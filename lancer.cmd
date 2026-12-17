@@ -8,4 +8,5 @@ if not exist env\Scripts\python.exe (
 )
 start "API Ateliers Michel" cmd /k env\Scripts\python -m uvicorn app.main:app --app-dir backend
 cd frontend
-npm run dev -- --open
+call npm run dev -- --open
+pause
