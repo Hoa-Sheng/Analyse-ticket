@@ -95,6 +95,8 @@ const hiddenCount = computed(() => active.value.filter((c) => c.key !== 'q').len
 /** Toute la ligne ouvre le ticket ; le lien du client reste le point d'entrée au clavier. */
 function openTicket(id: number, event: MouseEvent) {
   if ((event.target as HTMLElement).closest('a, button')) return
+  // Copier du texte ou faire Ctrl+clic ne doit pas quitter la liste.
+  if (event.ctrlKey || event.metaKey || getSelection()?.toString()) return
   router.push(`/tickets/${id}`)
 }
 </script>
@@ -109,7 +111,7 @@ function openTicket(id: number, event: MouseEvent) {
       </template>
     </PageHeader>
 
-    <BasePanel title="Liste des tickets" flush>
+    <BasePanel title="Liste des tickets" title-hidden flush>
       <form
         class="border-trait flex flex-col gap-3 p-4 lg:grid lg:grid-cols-[1fr_14rem_14rem] lg:gap-x-3 lg:gap-y-3"
         :class="{ 'border-b': tickets.data.value?.items.length }"
@@ -135,8 +137,8 @@ function openTicket(id: number, event: MouseEvent) {
           @click="filtersOpen = !filtersOpen"
         >
           <span>Filtres et tri</span>
-          <span class="text-ardoise-claire font-normal">
-            {{ hiddenCount ? `${hiddenCount} ${hiddenCount > 1 ? 'actifs' : 'actif'}` : 'aucun' }}
+          <span v-if="hiddenCount" class="text-ardoise-claire font-normal">
+            {{ `${hiddenCount} ${hiddenCount > 1 ? 'actifs' : 'actif'}` }}
           </span>
         </button>
         <div
@@ -201,7 +203,7 @@ function openTicket(id: number, event: MouseEvent) {
               </div>
             </fieldset>
             <label
-              class="group min-h-touch rounded-control border-ardoise-claire bg-surface hover:bg-craie has-checked:border-crayon has-checked:bg-crayon has-checked:text-surface has-focus-visible:outline-cordeau relative inline-flex shrink-0 cursor-pointer items-center gap-1.5 self-start border whitespace-nowrap px-3 has-focus-visible:outline-3 has-focus-visible:outline-offset-2 lg:min-h-9"
+              class="group min-h-touch rounded-control border-ardoise-claire bg-surface hover:bg-craie has-checked:border-crayon has-checked:bg-crayon has-checked:text-surface has-focus-visible:outline-cordeau relative inline-flex shrink-0 cursor-pointer items-center gap-1.5 self-start border whitespace-nowrap lg:self-end px-3 has-focus-visible:outline-3 has-focus-visible:outline-offset-2 lg:min-h-9"
             >
               <input
                 type="checkbox"

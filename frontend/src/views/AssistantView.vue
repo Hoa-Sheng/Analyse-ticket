@@ -120,9 +120,9 @@ watch(
       :text="`${s.error.message} Ta question est gardée.`"
     />
 
-    <!-- Le champ reste en bas de l'écran, au-dessus de la navigation sur téléphone. -->
+    <!-- Le champ reste en bas de l'écran, sauf si l'écran est trop bas pour lire la réponse. -->
     <form
-      class="bg-surface border-trait rounded-panel sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] flex flex-col gap-3 border p-3 lg:bottom-4 lg:flex-row lg:items-end"
+      class="bg-surface border-trait rounded-panel bottom-[calc(4.5rem+env(safe-area-inset-bottom))] flex flex-col gap-3 border p-3 [@media(min-height:40rem)]:sticky lg:bottom-4 lg:flex-row lg:items-end"
       @submit.prevent="s.ask()"
     >
       <FormField id="question" label="Ta question" required class="lg:flex-1">

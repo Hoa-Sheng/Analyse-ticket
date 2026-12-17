@@ -45,7 +45,7 @@ const others = (line: PreDevisLine) =>
     />
 
     <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
-      <BasePanel title="Tes notes" :class="{ 'lg:col-span-2': q }">
+      <BasePanel title="Tes notes" title-hidden :class="{ 'lg:col-span-2': q }">
         <form class="flex flex-col gap-3" @submit.prevent="prepare">
           <FormField id="notes" label="Notes de chantier" required>
             <template #default="slot">

@@ -9,7 +9,8 @@ declare module 'vue-router' {
 
 export const router = createRouter({
   history: createWebHistory(),
-  scrollBehavior: (to, from, saved) => saved ?? (to.path !== from.path ? { top: 0 } : undefined),
+  scrollBehavior: (to, from, saved) =>
+    saved ?? (to.path !== from.path || to.query.page !== from.query.page ? { top: 0 } : undefined),
   routes: [
     {
       path: '/',

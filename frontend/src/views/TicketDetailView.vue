@@ -286,7 +286,7 @@ const chantierKeys = Object.keys(CHANTIER_LABELS) as (keyof Chantier)[]
       </StateBlock>
     </div>
 
-    <div class="grid grid-cols-1 gap-4 xl:grid-cols-3 xl:items-start">
+    <div class="grid grid-cols-1 gap-4 xl:grid-cols-3 xl:grid-rows-[auto_1fr] xl:items-start">
       <div class="flex min-w-0 flex-col gap-4 xl:col-span-2">
         <BasePanel
           v-if="t.next_action || stepButtons.length || otherEmailKinds.length"
@@ -431,33 +431,9 @@ const chantierKeys = Object.keys(CHANTIER_LABELS) as (keyof Chantier)[]
             </li>
           </ul>
         </BasePanel>
-
-        <BasePanel title="Historique" :count="t.history.length" flush>
-          <p v-if="!t.history.length" class="text-ardoise-claire p-4">Rien dans l’historique.</p>
-          <ol v-else class="divide-trait divide-y">
-            <li
-              v-for="(h, i) in t.history"
-              :key="i"
-              class="flex flex-col px-4 py-2 sm:grid sm:grid-cols-[9rem_6rem_1fr] sm:gap-x-4"
-            >
-              <span class="tabular text-ardoise-claire">{{ formatDateTime(h.at) }}</span>
-              <span class="text-ardoise-claire">{{ ACTOR_LABELS[h.actor] }}</span>
-              <span class="min-w-0">
-                {{ h.text }}
-                <RouterLink
-                  v-if="h.email_id"
-                  :to="`/emails/${h.email_id}`"
-                  class="text-cordeau min-h-touch inline-flex items-center font-bold underline sm:ml-2"
-                >
-                  Voir l’email
-                </RouterLink>
-              </span>
-            </li>
-          </ol>
-        </BasePanel>
       </div>
 
-      <div class="flex min-w-0 flex-col gap-4">
+      <div class="flex min-w-0 flex-col gap-4 xl:row-span-2">
         <BasePanel title="TVA">
           <div class="flex flex-col gap-2">
             <div :class="{ 'text-lg font-bold': t.tva.rate_pct.value !== null }">
@@ -527,6 +503,30 @@ const chantierKeys = Object.keys(CHANTIER_LABELS) as (keyof Chantier)[]
           </ul>
         </BasePanel>
       </div>
+
+      <BasePanel class="min-w-0 xl:col-span-2" title="Historique" :count="t.history.length" flush>
+        <p v-if="!t.history.length" class="text-ardoise-claire p-4">Rien dans l’historique.</p>
+        <ol v-else class="divide-trait divide-y">
+          <li
+            v-for="(h, i) in t.history"
+            :key="i"
+            class="flex flex-col px-4 py-2 sm:grid sm:grid-cols-[9rem_6rem_1fr] sm:gap-x-4"
+          >
+            <span class="tabular text-ardoise-claire">{{ formatDateTime(h.at) }}</span>
+            <span class="text-ardoise-claire">{{ ACTOR_LABELS[h.actor] }}</span>
+            <span class="min-w-0">
+              {{ h.text }}
+              <RouterLink
+                v-if="h.email_id"
+                :to="`/emails/${h.email_id}`"
+                class="text-cordeau min-h-touch inline-flex items-center font-bold underline sm:ml-2"
+              >
+                Voir l’email
+              </RouterLink>
+            </span>
+          </li>
+        </ol>
+      </BasePanel>
     </div>
   </div>
 </template>

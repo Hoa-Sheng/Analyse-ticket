@@ -52,14 +52,17 @@ const verdict = computed(() => {
     return {
       tone: 'attention',
       title: 'Modifications à enregistrer',
-      text: 'Tu as des modifications non enregistrées. Enregistre-les avant de valider.',
+      text:
+        e.status === 'valide'
+          ? 'Si tu enregistres, la validation est annulée. Tu devras valider à nouveau.'
+          : 'Tu as des modifications non enregistrées. Enregistre-les avant de valider.',
     } as const
   }
   if (r.blocking.value.length) {
     return {
       tone: 'bloquant',
       title: 'Ne peut pas partir',
-      text: r.blocking.value.map((alert) => alert.text).join(' '),
+      text: 'Corrige ce qui bloque, puis valide l’email.',
     } as const
   }
   if (e.status === 'valide') {
@@ -72,15 +75,11 @@ const verdict = computed(() => {
   return {
     tone: 'attention',
     title: 'Reste à valider',
-    text: 'Aucune alerte bloquante. Valide l’email, puis confirme l’envoi.',
+    text: r.alerts.value.length
+      ? 'Vérifie ce qui suit, valide l’email, puis confirme l’envoi.'
+      : 'Aucune alerte. Valide l’email, puis confirme l’envoi.',
   } as const
 })
-// Les raisons du blocage sont déjà dans le verdict : pas deux fois la même phrase à l'écran.
-const otherAlerts = computed(() =>
-  verdict.value?.tone === 'bloquant'
-    ? r.alerts.value.filter((alert) => alert.level !== 'bloquant')
-    : r.alerts.value,
-)
 const VERDICT_STYLES = {
   ok: 'border-vert bg-vert-pale',
   attention: 'border-chene bg-chene-pale',
@@ -206,7 +205,23 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnClose))
       >
         <p class="font-bold">{{ verdict.title }}</p>
         <p>{{ verdict.text }}</p>
+        <ul v-if="r.alerts.value.length" class="flex flex-col gap-1 pt-1">
+          <li v-for="alert in r.alerts.value" :key="alert.code">
+            <span class="font-bold">{{
+              alert.level === 'bloquant' ? 'Bloquant : ' : 'Attention : '
+            }}</span>
+            {{ alert.text }}
+          </li>
+        </ul>
       </div>
+      <p
+        v-if="r.validationCancelled.value"
+        role="status"
+        class="border-chene bg-chene-pale rounded-control border-l-4 p-3 font-bold"
+      >
+        Tu as modifié un email validé : la validation est annulée. Valide-le à nouveau avant de
+        l’envoyer.
+      </p>
     </div>
 
     <BasePanel title="Texte de l’email" flush class="lg:col-start-1 lg:row-start-2">
@@ -279,21 +294,6 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnClose))
         :class="{ 'lg:rounded-b-none lg:border-b-0': r.primary.value }"
       >
         <div class="flex flex-col gap-4">
-          <p
-            v-if="r.email.value.status === 'valide' && r.dirty.value"
-            class="border-chene bg-chene-pale rounded-control border-l-4 p-3 font-bold"
-          >
-            Si tu enregistres, la validation est annulée. Tu devras valider à nouveau.
-          </p>
-          <p
-            v-if="r.validationCancelled.value"
-            role="status"
-            class="border-chene bg-chene-pale rounded-control border-l-4 p-3 font-bold"
-          >
-            Tu as modifié un email validé : la validation est annulée. Valide-le à nouveau avant de
-            l’envoyer.
-          </p>
-
           <dl v-if="r.email.value.kind !== 'demande_info'" class="flex flex-col gap-2">
             <div
               class="border-trait flex flex-wrap items-baseline justify-between gap-x-4 border-b pb-2"
@@ -320,34 +320,6 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnClose))
               </dd>
             </div>
           </dl>
-
-          <section
-            v-if="r.editable.value && (otherAlerts.length || verdict?.tone !== 'bloquant')"
-            aria-labelledby="alertes"
-            class="flex flex-col gap-2"
-          >
-            <h3 id="alertes" class="font-bold">
-              {{ otherAlerts.length ? 'À vérifier' : 'Alertes' }}
-            </h3>
-            <ul v-if="otherAlerts.length" class="flex flex-col gap-2">
-              <li
-                v-for="alert in otherAlerts"
-                :key="alert.code"
-                class="rounded-control border-l-4 p-3"
-                :class="
-                  alert.level === 'bloquant'
-                    ? 'border-crayon bg-crayon-pale'
-                    : 'border-chene bg-chene-pale'
-                "
-              >
-                <span class="font-bold">{{
-                  alert.level === 'bloquant' ? 'Bloquant : ' : 'Attention : '
-                }}</span>
-                {{ alert.text }}
-              </li>
-            </ul>
-            <p v-else class="text-ardoise-claire">Aucune alerte.</p>
-          </section>
 
           <div v-if="r.canCancel.value">
             <BaseButton
