@@ -60,6 +60,8 @@ export const PAGES = [
   ['email-11', '/emails/11'],
   ['email-13', '/emails/13'],
   ['email-15', '/emails/15'],
+  ['pre-devis-vide', '/pre-devis'],
+  ['assistant-vide', '/assistant'],
 ] as const
 
 /** Erreurs de console et exceptions de la page, à vérifier en fin de test. */
