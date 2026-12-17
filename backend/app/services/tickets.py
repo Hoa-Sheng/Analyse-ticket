@@ -12,6 +12,7 @@ from app.errors import fail
 from app.schemas.tickets import TicketPatch
 from app.services import emails
 from app.services import missing as miss
+from app.services.text import fmt_eur
 
 # Étapes permises par PATCH. `envoye` n'est jamais permis depuis a_valider : seul l'envoi d'un email y mène.
 ALLOWED: dict[str, list[str]] = {
@@ -299,7 +300,10 @@ def patch_ticket(
         amount = None if body.amount_ht is None else round(body.amount_ht, 2)
         if amount is not None and amount != row["amount_ht"]:
             sets["amount_ht"] = amount
-            notes.append(("montant", "Montant HT du devis modifié."))
+            old = "inconnu" if row["amount_ht"] is None else fmt_eur(row["amount_ht"])
+            notes.append(
+                ("montant", f"Montant HT du devis : {old} puis {fmt_eur(amount)}.")
+            )
         if body.note:
             notes.append(("note", body.note))
         if not notes:
