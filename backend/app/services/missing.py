@@ -60,6 +60,13 @@ def missing_chantier(field: str) -> dict[str, Any]:
     }
 
 
+def client_questions(ticket: Any) -> list[dict[str, Any]]:
+    """Ce que le client peut dire : son logement et ses travaux. Ni le prix, ni une caractéristique de produit."""
+    if ticket["tva_known"]:
+        return []
+    return [missing_chantier(f) for f in TVA_FIELDS if ticket[f] is None]
+
+
 MISSING_AMOUNT = {
     "information": "montant_ht",
     "reason": "Le montant du devis n'est pas connu.",
@@ -76,8 +83,8 @@ MISSING_DATE = {
 }
 MISSING_RECALC = {
     "information": "tva_a_recalculer",
-    "reason": "À recalculer : les informations du chantier ont changé.",
-    "question": "Faut-il recalculer le taux de TVA avec les nouvelles informations ?",
+    "reason": "À recalculer : les informations du chantier ont changé. Le calcul automatique n'est pas encore branché.",
+    "question": "Quel taux de TVA faut-il appliquer à ce devis ?",
     "input": "texte",
     "choices": [],
 }
@@ -91,7 +98,7 @@ MISSING_EMAIL_TVA = {
 }
 MISSING_RULE = {
     "information": "regle_tva",
-    "reason": "Aucune règle de TVA n'a été appliquée à ce devis.",
+    "reason": "Aucune règle de TVA n'a été appliquée à ce devis. Le calcul automatique n'est pas encore branché.",
     "question": "Quel taux de TVA faut-il appliquer à ce devis ?",
     "input": "texte",
     "choices": [],

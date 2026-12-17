@@ -1,6 +1,7 @@
 """Connexion SQLite. Une connexion par requête (FastAPI exécute les routes `def` dans plusieurs threads)."""
 
 import sqlite3
+import unicodedata
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -8,6 +9,14 @@ from pathlib import Path
 from app.config import REPO_ROOT, get_settings
 
 SCHEMA_PATH = REPO_ROOT / "db" / "schema.sql"
+
+
+def fold(text: str | None) -> str | None:
+    """Texte sans accents ni majuscules, pour que « helene » trouve « Hélène »."""
+    if text is None:
+        return None
+    decomposed = unicodedata.normalize("NFKD", text.casefold())
+    return "".join(c for c in decomposed if not unicodedata.combining(c))
 
 
 def connect(path: Path | None = None) -> sqlite3.Connection:
@@ -19,6 +28,7 @@ def connect(path: Path | None = None) -> sqlite3.Connection:
         check_same_thread=False,
     )
     conn.row_factory = sqlite3.Row
+    conn.create_function("fold", 1, fold, deterministic=True)
     conn.execute("PRAGMA foreign_keys=ON")
     return conn
 

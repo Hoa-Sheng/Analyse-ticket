@@ -15,7 +15,7 @@ SELECT t.*, c.name AS client_name, c.email AS client_email,
        CASE WHEN t.step = 'envoye'
             THEN CAST(julianday(:today) - julianday(COALESCE(m.relance_on, t.sent_date, t.date)) AS INTEGER)
        END AS elapsed_days,
-       CASE WHEN t.step = 'info_manquante'
+       CASE WHEN t.step IN ('a_faire', 'en_cours', 'info_manquante')
             THEN CAST(julianday(:today) - julianday(m.info_asked_on) AS INTEGER)
        END AS info_elapsed_days
 FROM tickets t
@@ -24,7 +24,14 @@ LEFT JOIN applied_rules r ON r.ticket_id = t.id
 LEFT JOIN (
     SELECT ticket_id,
            MAX(CASE WHEN kind = 'relance' THEN substr(sent_at, 1, 10) END) AS relance_on,
-           MAX(CASE WHEN kind = 'demande_info' THEN substr(sent_at, 1, 10) END) AS info_asked_on
+           -- Une réponse saisie après l'envoi veut dire que le client a répondu. L'ordre vient du
+           -- numéro de l'historique : deux actions peuvent tomber dans la même seconde.
+           MAX(CASE WHEN kind = 'demande_info' AND NOT EXISTS (
+                   SELECT 1 FROM ticket_history h
+                   WHERE h.ticket_id = emails.ticket_id AND h.kind IN ('chantier', 'montant')
+                     AND h.id > (SELECT MAX(s.id) FROM ticket_history s
+                                 WHERE s.email_id = emails.id AND s.kind = 'email_envoye'))
+               THEN substr(sent_at, 1, 10) END) AS info_asked_on
     FROM emails WHERE status = 'envoye' GROUP BY ticket_id
 ) m ON m.ticket_id = t.id
 """
@@ -65,12 +72,12 @@ def build_where(filters: dict[str, Any]) -> tuple[str, dict[str, Any]]:
         clauses.append("step IN (" + ", ".join(f":{n}" for n in names) + ")")
         params.update(zip(names, filters["step"], strict=True))
     if filters.get("client"):
-        clauses.append("client_name LIKE :client ESCAPE '\\'")
+        clauses.append("fold(client_name) LIKE fold(:client) ESCAPE '\\'")
         params["client"] = _like(filters["client"])
     if filters.get("q"):
         clauses.append(
-            "(reference LIKE :q ESCAPE '\\' OR subject LIKE :q ESCAPE '\\' "
-            "OR client_name LIKE :q ESCAPE '\\' OR city LIKE :q ESCAPE '\\')"
+            "fold(reference || ' ' || subject || ' ' || client_name || ' ' || COALESCE(city, '')) "
+            "LIKE fold(:q) ESCAPE '\\'"
         )
         params["q"] = _like(filters["q"])
     if filters.get("overdue") is not None:

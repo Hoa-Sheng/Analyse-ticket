@@ -10,6 +10,7 @@ from app.db import tickets as db
 from app.db.connection import transaction
 from app.errors import fail
 from app.schemas.tickets import TicketPatch
+from app.services import emails
 from app.services import missing as miss
 
 # Étapes permises par PATCH. `envoye` n'est jamais permis depuis a_valider : seul l'envoi d'un email y mène.
@@ -65,22 +66,31 @@ def _issues(row: sqlite3.Row) -> list[str]:
 
 
 def waits_for_client(row: sqlite3.Row) -> bool:
-    """L'information a été demandée au client il y a 10 jours ou moins."""
+    """L'information a été demandée au client il y a 10 jours ou moins, et rien n'a été saisi depuis."""
     asked = row["info_elapsed_days"]
     return asked is not None and asked <= db.OVERDUE_AFTER_DAYS
 
 
-def _next_action(row: sqlite3.Row) -> dict[str, str]:
+def next_action(row: sqlite3.Row, extras: list[dict[str, Any]]) -> dict[str, str]:
     step = row["step"]
     if waits_for_client(row):
         return {"kind": "attendre", "label": "Attendre la réponse du client"}
+    missing = _missing_info(row, extras)
+    to_complete = {
+        "kind": "completer",
+        "label": "Compléter les informations manquantes",
+    }
+    if step == "en_cours" and missing:
+        # Un email de devis serait bloqué : il faut d'abord compléter le ticket.
+        return to_complete
+    if step == "info_manquante" and not miss.client_questions(row):
+        if all(m in (miss.MISSING_RULE, miss.MISSING_RECALC) for m in missing):
+            return {"kind": "reprendre", "label": "Reprendre le devis"}
+        return to_complete
     if step == "envoye":
         if _overdue_days(row) is not None:
             return {"kind": "relancer", "label": "Relancer le client"}
         return {"kind": "attendre", "label": "Attendre la réponse du client"}
-    if step == "en_cours" and (not row["tva_known"] or row["amount_ht"] is None):
-        # Un email de devis serait bloqué : il faut d'abord répondre aux questions.
-        return {"kind": "completer", "label": "Répondre aux questions en attente"}
     table = {
         "a_clarifier": ("clarifier", "Préciser l'état du devis"),
         "a_faire": ("preparer_devis", "Préparer le devis"),
@@ -103,8 +113,11 @@ def _missing_info(
 ) -> list[dict[str, Any]]:
     out: list[dict[str, Any]] = []
     if not row["tva_known"]:
-        out += [miss.missing_chantier(f) for f in miss.TVA_FIELDS if row[f] is None]
-        out += extras
+        out += miss.client_questions(row) + extras
+        if not out:
+            out.append(
+                miss.MISSING_RECALC if row["rule_invalidated_on"] else miss.MISSING_RULE
+            )
     if row["amount_ht"] is None:
         out.append(miss.MISSING_AMOUNT)
     return out
@@ -141,7 +154,7 @@ def _resume(row: sqlite3.Row, extras: list[dict[str, Any]]) -> dict[str, Any]:
         "tva_pct": tva_known_value(row, extras),
         "overdue_days": _overdue_days(row),
         "issues": _issues(row),
-        "next_action": _next_action(row),
+        "next_action": next_action(row, extras),
         "version": row["version"],
     }
 
@@ -206,7 +219,7 @@ def get_ticket(conn: sqlite3.Connection, ticket_id: int) -> dict[str, Any]:
             "rule_code": row["rule_code"] if row["tva_known"] else None,
             "mention": row["mention"] if row["tva_known"] else None,
             "sources": [row["source"]] if row["tva_known"] and row["source"] else [],
-            "origin": "calcul" if row["tva_known"] else "fichier",
+            "origin": "fichier",  # « calcul » quand les règles de TVA seront branchées
         },
         "missing_info": _missing_info(row, extras),
         "history": [
@@ -232,29 +245,6 @@ def get_ticket(conn: sqlite3.Connection, ticket_id: int) -> dict[str, Any]:
         ],
         "allowed_steps": ALLOWED[row["step"]],
     }
-
-
-def sync_emails(conn: sqlite3.Connection, ticket_id: int, at: str, reason: str) -> None:
-    """Montant ou TVA du ticket modifiés : les emails non figés reprennent les valeurs du ticket et les validations tombent."""
-    row = db.get_row(conn, ticket_id, today().isoformat())
-    assert row is not None
-    tva = row["rate_pct"] if row["tva_known"] else None
-    for e in emails_db.for_ticket(conn, ticket_id):
-        if e["status"] in ("envoye", "annule") or e["sending"]:
-            continue
-        fields: dict[str, Any] = {"amount_ht": row["amount_ht"], "tva_pct": tva}
-        if e["status"] == "valide":
-            fields |= {"status": "brouillon", "validated_at": None, "fingerprint": None}
-            db.add_history(
-                conn,
-                ticket_id,
-                at,
-                "serveur",
-                "validation_annulee",
-                f"Validation de l'email annulée : {reason}",
-                e["id"],
-            )
-        emails_db.update(conn, e["id"], **fields)
 
 
 def patch_ticket(
@@ -284,14 +274,14 @@ def patch_ticket(
                 text += " Bruno indique qu'un devis était déjà parti. Aucun email n'a été envoyé."
             notes.append(("etape", text))
         raws = _chantier_raw(row)
-        chantier_changed = False
+        tva_input_changed = False
         if body.chantier is not None:
             for f in body.chantier.model_fields_set:
                 new = getattr(body.chantier, f)
                 new_db = new if f == "age_logement_ans" or new is None else int(new)
                 if new_db != row[f]:
                     sets[f] = new_db
-                    chantier_changed = True
+                    tva_input_changed |= f in miss.TVA_FIELDS
                     shown = (
                         "inconnu"
                         if new is None
@@ -306,17 +296,15 @@ def patch_ticket(
                     raws[f] = shown
                     notes.append(("chantier", f"{miss.CHANTIER_LABELS[f]} : {shown}."))
             sets["chantier_raw"] = json.dumps(raws)
-        amount_changed = (
-            "amount_ht" in body.model_fields_set and body.amount_ht != row["amount_ht"]
-        )
-        if amount_changed:
-            sets["amount_ht"] = body.amount_ht
+        amount = None if body.amount_ht is None else round(body.amount_ht, 2)
+        if amount is not None and amount != row["amount_ht"]:
+            sets["amount_ht"] = amount
             notes.append(("montant", "Montant HT du devis modifié."))
         if body.note:
             notes.append(("note", body.note))
         if not notes:
             return get_ticket(conn, ticket_id)
-        tva_changed = chantier_changed and bool(row["tva_known"])
+        tva_changed = tva_input_changed and bool(row["tva_known"])
         if tva_changed:
             conn.execute(
                 "UPDATE applied_rules SET invalidated_on = ? WHERE ticket_id = ?",
@@ -342,6 +330,6 @@ def patch_ticket(
             db.add_history(
                 conn, ticket_id, at, "bruno" if kind != "tva" else "serveur", kind, text
             )
-        if amount_changed or tva_changed:
-            sync_emails(conn, ticket_id, at, "le montant ou la TVA du ticket a changé.")
+        if sets:
+            emails.sync_with_ticket(conn, row, at)
     return get_ticket(conn, ticket_id)

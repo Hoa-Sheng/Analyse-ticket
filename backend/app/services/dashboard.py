@@ -11,7 +11,7 @@ from app.services import text
 from app.services import tickets as tsvc
 
 HORIZON_DAYS = 14
-# Les emails en attente de validation ou d'envoi, hors tickets terminés.
+# Les emails en attente. Ceux d'un devis terminé sont annulés dès le changement d'étape.
 PENDING_EMAILS_SQL = "SELECT id, ticket_id, status FROM emails WHERE status IN ('brouillon', 'valide', 'echec') ORDER BY id"
 ISSUE_LABELS = {
     "doublon": "Doublon possible",
@@ -27,6 +27,8 @@ def _title(r: sqlite3.Row) -> str:
 
 
 def _waiting_text(r: sqlite3.Row, days: int) -> str:
+    if r["duplicate_possible"]:
+        return f"Sans réponse depuis {days} jours. Doublon possible : vérifie avant de relancer."
     if r["relance_on"]:
         return f"Relancé il y a {days} jours, toujours sans réponse."
     if r["sent_date"]:
@@ -37,6 +39,7 @@ def _waiting_text(r: sqlite3.Row, days: int) -> str:
 def _todo(conn: sqlite3.Connection, day: str) -> list[dict[str, Any]]:
     items: list[tuple[int, int, dict[str, Any]]] = []  # (urgence, -jours, élément)
     by_id = {r["id"]: r for r in db.select_rows(conn, day)}
+    extras = db.extra_missing(conn, list(by_id))
     pending: set[int] = set()  # l'email en attente est déjà l'action à faire
     for e in conn.execute(PENDING_EMAILS_SQL):
         r = by_id[e["ticket_id"]]
@@ -62,7 +65,7 @@ def _todo(conn: sqlite3.Connection, day: str) -> list[dict[str, Any]]:
             )
         )
     for r in by_id.values():
-        if r["id"] in pending:
+        if r["id"] in pending or tsvc.waits_for_client(r):
             continue
         late = (
             r["elapsed_days"] is not None and r["elapsed_days"] > db.OVERDUE_AFTER_DAYS
@@ -75,12 +78,15 @@ def _todo(conn: sqlite3.Connection, day: str) -> list[dict[str, Any]]:
                 _waiting_text(r, days),
                 "Préparer la relance",
             )
-        elif r["step"] == "info_manquante" and not tsvc.waits_for_client(r):
+        elif r["step"] == "info_manquante":
+            action = tsvc.next_action(r, extras[r["id"]])
             kind, rank, detail, label, days = (
                 "info_manquante",
                 2,
-                "Une information manque pour avancer.",
-                "Demander l'information",
+                "Tu as les réponses du client."
+                if action["kind"] == "reprendre"
+                else "Une information manque pour avancer.",
+                action["label"],
                 None,
             )
         elif r["step"] == "a_valider":  # son email a été annulé

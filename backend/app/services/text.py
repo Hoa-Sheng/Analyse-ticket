@@ -1,5 +1,6 @@
 """Textes des emails : un modèle simple par type, signé « Ateliers Michel »."""
 
+import re
 from datetime import date
 
 SIGNATURE = "Cordialement,\nAteliers Michel"
@@ -19,6 +20,26 @@ def fmt_pct(rate: float | None) -> str:
     if rate is None:
         return "à confirmer"
     return f"{rate:g}".replace(".", ",") + " %"
+
+
+# « 2 150,00 € », « 2.150 € », « 150,5 euros ». Le nombre entier est lu, jamais sa fin seulement.
+AMOUNT_RE = re.compile(
+    r"(?<![\d.,])(\d{1,3}(?:[ \u00a0\u202f.]\d{3})+|\d+)(?:[.,](\d{1,2}))?\s*(?:€|euros?\b|EUR\b)",
+    re.IGNORECASE,
+)
+RATE_RE = re.compile(r"(\d+(?:[.,]\d+)?)\s*%")
+
+
+def amounts_in(body: str) -> list[float]:
+    """Montants en euros écrits dans un texte."""
+    return [
+        float(f"{re.sub(r'[^0-9]', '', units)}.{cents or 0}")
+        for units, cents in AMOUNT_RE.findall(body)
+    ]
+
+
+def rates_in(body: str) -> list[float]:
+    return [float(r.replace(",", ".")) for r in RATE_RE.findall(body)]
 
 
 def fmt_date(iso: str | None) -> str | None:

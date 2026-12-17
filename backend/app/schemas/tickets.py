@@ -100,7 +100,9 @@ class TicketPatch(BaseModel):
     step: Step | None = None
     chantier: ChantierPatch | None = None
     note: str | None = Field(None, min_length=1, max_length=2000)
-    amount_ht: float | None = Field(None, gt=0)
+    amount_ht: float | None = Field(
+        None, strict=True, ge=0.01, le=10_000_000, allow_inf_nan=False
+    )
 
 
 class DashboardTodo(BaseModel):

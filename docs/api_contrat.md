@@ -1,6 +1,6 @@
 # Contrat d'API : gestion des tickets
 
-> Version 0.1, à relire par Hoa et Noah. Le front (`frontend/src/api/`) et le back (`backend/app/api/routes/`) suivent ce document. Tout changement se fait d'abord ici.
+> Version 0.1, à relire par Noah. Le front (`frontend/src/api/`) et le back (`backend/app/api/routes/`) suivent ce document. Tout changement se fait d'abord ici.
 
 ## 1. Règles communes
 
@@ -86,17 +86,17 @@ Total : 95 devis, soit les 98 lignes du fichier moins 3 lignes marquées « DOUB
 | `upcoming_jobs` | `items` (`week`, `day`, `team`, `client`, `place`, `work`, `planned_hours`) et `empty_reason`, rempli si la liste est vide |
 | `data_issues` | `kind` (`doublon`, `date`, `montant`, `tva`, `statut`), `label`, `count`, `filter` |
 
-Une relance est en retard quand un devis est à l'étape `envoye` depuis plus de 10 jours (`docs/fonctionnalites.md`, §4). Sans date d'envoi connue, la date du devis est utilisée et `note` le dit.
+Une relance est en retard quand un devis est à l'étape `envoye` depuis plus de 10 jours (`docs/fonctionnalites.md`, §4). Sans date d'envoi connue, la date du devis est utilisée et `note` le dit. Une relance envoyée remet le compteur à zéro : le ticket revient dans `todo` 10 jours plus tard. De même, une demande d'information envoyée retire le ticket de `todo` pendant 10 jours, ou jusqu'à ce que Bruno saisisse une réponse. Un ticket apparaît une seule fois dans `todo` : si un email attend ou a échoué, c'est lui l'action. Un devis « À valider » sans email en attente y reste, avec `email_id` à `null`.
 
 ## 4. Tickets
 
 ### `GET /api/tickets`
 
-Paramètres : `step` (répétable), `client`, `q`, `overdue` (booléen), `issue`, `sort` (`urgence` par défaut, ou `date`), `page` (1), `page_size` (50, 100 au maximum).
+Paramètres : `step` (répétable), `client`, `q`, `overdue` (booléen), `issue`, `sort` (`urgence` par défaut, ou `date`), `page` (1), `page_size` (50, 100 au maximum). `q` et `client` ignorent les accents et les majuscules.
 
 Réponse : `{ "items": [TicketResume], "total", "page", "page_size" }`.
 
-`TicketResume` : `id`, `reference`, `client` (`id`, `name`), `city`, `subject`, `step`, `source_status`, `date` (`Connu<date>`), `amount_ht` (`Connu<number>`), `tva_pct` (`Connu<number>`), `overdue_days` ou `null`, `issues`, `next_action` (`kind`, `label`), `version`.
+`TicketResume` : `id`, `reference`, `client` (`id`, `name`), `city`, `subject`, `step`, `source_status`, `date` (`Connu<date>`), `amount_ht` (`Connu<number>`), `tva_pct` (`Connu<number>`), `overdue_days` (jours sans réponse si le délai de relance est dépassé, sinon `null`), `issues`, `next_action` (`kind`, `label`), `version`.
 
 ### `GET /api/tickets/{id}`
 
@@ -106,10 +106,10 @@ Réponse : `{ "items": [TicketResume], "total", "page", "page_size" }`.
 |---|---|
 | `chantier` | `age_logement_ans`, `local_professionnel`, `agencement_mobilier_pur`, `depose_integrale`, `etage_sans_ascenseur`, `hyper_centre_abf`, chacun en `Connu<T>` |
 | `lines` | `rank`, `label`, `quantity` ou `null`, `amount_ht` ou `null`, `product_ref` ou `null`, `mapping_status` (`valide`, `a_valider`, `aucun`) |
-| `tva` | `rate_pct` (`Connu<number>`), `rule_code`, `mention`, `sources`, `origin` (`calcul` ou `fichier`) |
+| `tva` | `rate_pct` (`Connu<number>`), `rule_code`, `mention`, `sources`, `origin` (`fichier` : taux enregistré avec les données ; `calcul` : quand `regles.py` sera branché) |
 | `missing_info` | Liste des `missing` à traiter |
 | `history` | Du plus récent au plus ancien : `at`, `actor` (`bruno`, `serveur`, `assistant`), `kind`, `text`, `email_id` ou `null` |
-| `emails` | Emails du ticket, version courte |
+| `emails` | Emails du ticket, version courte : `id`, `ticket_id`, `kind`, `status`, `recipient`, `subject`, `version`, `sent_at`, `simulated` |
 | `allowed_steps` | Étapes permises maintenant |
 
 Le taux n'est calculé que si le produit est connu avec une correspondance `valide`. Sinon `rate_pct.value` vaut `null`, et le taux écrit dans le fichier reste visible dans `raw`.
@@ -117,10 +117,15 @@ Le taux n'est calculé que si le produit est connu avec une correspondance `vali
 ### `PATCH /api/tickets/{id}`
 
 ```json
-{ "version": 3, "step": "en_cours", "chantier": { "age_logement_ans": 12 }, "note": "Vu avec le client" }
+{ "version": 3, "step": "en_cours", "chantier": { "age_logement_ans": 12 }, "amount_ht": 1548.72, "note": "Vu avec le client" }
 ```
 
-Seule `version` est obligatoire. Réponse : le ticket complet, TVA recalculée par le serveur. 409 `etape_interdite` si le passage n'est pas permis. Chaque changement est écrit dans `history`. Si le montant ou la TVA change, la validation des emails du ticket est annulée.
+Seule `version` est obligatoire. Réponse : le ticket complet. Si l'âge du logement, le local professionnel ou l'agencement change, le taux devient inconnu (« À recalculer ») jusqu'au branchement de `regles.py`. `amount_ht` est un nombre de 0,01 à 10 000 000 ; `null` est ignoré. 409 `etape_interdite` si le passage n'est pas permis. Chaque changement est écrit dans `history`.
+
+Les emails en attente suivent le ticket :
+- Si le devis change d'étape et que l'email n'a plus de sens (devis refusé, par exemple), l'email est annulé.
+- Si le montant ou la TVA change, la validation est annulée. Un texte que Bruno n'a pas retouché est réécrit ; sinon son texte est gardé et les alertes signalent la différence.
+- Une demande d'information est annulée quand toutes les réponses sont connues.
 
 ## 5. Emails
 
@@ -129,27 +134,28 @@ Seule `version` est obligatoire. Réponse : le ticket complet, TVA recalculée p
 | `brouillon` | Brouillon | `valide`, `annule` |
 | `valide` | Validé | `envoye`, `echec`, `brouillon` (après modification), `annule` |
 | `envoye` | Envoyé | aucune |
-| `echec` | Échec | `brouillon`, `annule` |
+| `echec` | Échec | `valide` (nouvelle validation sans modification), `brouillon` (après modification), `annule` |
 | `annule` | Annulé | aucune |
 
 `Email` : `id`, `ticket_id`, `kind` (`envoi_devis`, `relance`, `demande_info`), `status`, `recipient` ou `null`, `subject`, `body`, `amount_ht` et `tva_pct` en `Connu<number>`, `sources`, `alerts`, `version`, `validated_at`, `sent_at`, `simulated`, `error`.
 
-`alerts` : `level` (`bloquant` ou `attention`), `code`, `text`. Sont bloquants : destinataire absent ou invalide, et pour `envoi_devis`, montant ou TVA inconnus.
+`alerts` : `level` (`bloquant` ou `attention`), `code`, `text`. Sont bloquants : destinataire absent ou invalide, texte qui contient encore « [à compléter] », et pour `envoi_devis`, montant ou TVA inconnus. Est aussi bloquant un prix écrit dans le texte (devis ou relance), ou un taux de TVA (devis), qui n'est pas celui du ticket.
 
 | Route | Effet | Refus (409) |
 |---|---|---|
 | `GET /api/emails?status=&ticket_id=` | Liste | |
 | `GET /api/emails/{id}` | Détail | |
-| `POST /api/emails` `{ ticket_id, kind }` | Crée un brouillon (201). Pour `envoi_devis`, le ticket passe à `a_valider`. | `etape_interdite` |
-| `PATCH /api/emails/{id}` `{ version, recipient?, subject?, body? }` | Modifie. Un email validé redevient `brouillon` et la réponse contient `validation_cancelled: true`. | `email_fige` si envoyé ou annulé |
-| `POST /api/emails/{id}/validate` `{ version }` | Valide ce contenu exact | `alerte_bloquante` |
-| `POST /api/emails/{id}/send` `{ version, recipient, amount_ht }` | Envoie. `recipient` et `amount_ht` sont ceux que Bruno vient de confirmer. | `email_non_valide`, `confirmation_differente` |
+| `POST /api/emails` `{ ticket_id, kind }` | Crée un brouillon (201), ou renvoie celui du même type qui attend déjà. `envoi_devis` : depuis `en_cours` ou `a_valider`, et le ticket passe à `a_valider`. `relance` : depuis `envoye`. `demande_info` : depuis `a_clarifier`, `a_faire`, `en_cours` ou `info_manquante`. | `etape_interdite` |
+| `PATCH /api/emails/{id}` `{ version, recipient?, subject?, body? }` | Modifie. `subject` tient sur une ligne ; ni lui ni `body` ne peuvent être vides. Un email validé redevient `brouillon` et la réponse contient `validation_cancelled: true`. | `email_fige` si envoyé ou annulé |
+| `POST /api/emails/{id}/validate` `{ version }` | Valide ce contenu exact | `alerte_bloquante`, `etape_interdite` |
+| `POST /api/emails/{id}/send` `{ version, recipient, amount_ht }` | Envoie. `recipient` et `amount_ht` sont ceux que Bruno vient de confirmer. | `email_non_valide`, `confirmation_differente`, `envoi_en_cours`, `etape_interdite` |
 | `POST /api/emails/{id}/cancel` `{ version }` | Annule | `email_fige` si envoyé |
 
 Garanties du serveur :
 - À la validation, il enregistre une empreinte du destinataire, de l'objet, du corps, du montant et de la TVA. À l'envoi, il la recalcule et refuse si elle diffère.
 - Le passage de `valide` à l'envoi est réservé en base en une seule opération. Un deuxième appel pour un email déjà envoyé répond 200 avec le même email et `already_sent: true`, sans nouvel envoi.
-- Si l'envoi échoue sans certitude, l'email passe à `echec` et rien n'est renvoyé automatiquement.
+- Si l'envoi échoue sans certitude, l'email passe à `echec` et rien n'est renvoyé automatiquement. Un envoi coupé par un arrêt du serveur passe aussi à `echec` au redémarrage.
+- Une demande d'information ne pose au client que les questions sur son logement et ses travaux, jamais le prix ni une caractéristique de produit.
 - En mode `simulation`, rien ne part : `simulated` vaut `true`, l'historique le dit et l'écran aussi.
 - L'assistant peut créer un brouillon. Il n'a pas d'outil pour valider ou envoyer.
 

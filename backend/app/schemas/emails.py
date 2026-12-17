@@ -63,8 +63,9 @@ class EmailPatch(BaseModel):
     model_config = ConfigDict(extra="forbid")
     version: int
     recipient: str | None = Field(None, max_length=254)
-    subject: str | None = Field(None, min_length=1, max_length=300)
-    body: str | None = Field(None, min_length=1, max_length=20000)
+    # Une seule ligne : un retour à la ligne dans l'objet permettrait d'ajouter un en-tête à l'email.
+    subject: str | None = Field(None, max_length=300, pattern=r"^[^\r\n]*\S[^\r\n]*$")
+    body: str | None = Field(None, max_length=20000, pattern=r"\S")
 
 
 class EmailVersion(BaseModel):

@@ -18,13 +18,18 @@ from app.services import missing as miss
 
 log = logging.getLogger("app.emails")
 
-EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+# Une seule adresse, sans nom ni séparateur.
+EMAIL_RE = re.compile(
+    r"[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+"
+)
 # Types d'email permis selon l'étape du ticket.
 KIND_STEPS = {
     "envoi_devis": ("en_cours", "a_valider"),
     "relance": ("envoye",),
     "demande_info": ("a_clarifier", "a_faire", "en_cours", "info_manquante"),
 }
+# Étapes où un email en attente garde un sens. Ailleurs, il est annulé et ne peut plus partir.
+SEND_STEPS = KIND_STEPS | {"envoi_devis": ("a_valider",)}
 KIND_LABELS = {
     "envoi_devis": "envoi du devis",
     "relance": "relance",
@@ -43,6 +48,48 @@ def fingerprint(e: sqlite3.Row) -> str:
     return hashlib.sha256(payload.encode()).hexdigest()
 
 
+def _price_alerts(e: sqlite3.Row) -> list[dict[str, str]]:
+    """Le client lit le texte : le prix et le taux écrits doivent être ceux que Bruno confirme."""
+    out: list[dict[str, str]] = []
+    must_appear = e["kind"] == "envoi_devis"
+    for code, label, expected, written, fmt in (
+        (
+            "montant_different",
+            "montant",
+            e["amount_ht"],
+            text.amounts_in(e["body"]),
+            text.fmt_eur,
+        ),
+        (
+            "tva_differente",
+            "taux",
+            e["tva_pct"],
+            text.rates_in(e["body"]),
+            text.fmt_pct,
+        ),
+    ):
+        if expected is None:
+            continue  # déjà bloqué plus haut pour un devis
+        if expected not in written:
+            if must_appear or (written and label == "montant"):
+                out.append(
+                    {
+                        "level": "bloquant",
+                        "code": code,
+                        "text": f"Le texte n'indique pas le bon {label} : il faut {fmt(expected)}.",
+                    }
+                )
+        elif others := sorted({w for w in written if w != expected}):
+            out.append(
+                {
+                    "level": "attention",
+                    "code": code,
+                    "text": f"Le texte contient aussi un autre {label} : {', '.join(map(fmt, others))}.",
+                }
+            )
+    return out
+
+
 def _alerts(e: sqlite3.Row) -> list[dict[str, str]]:
     out: list[dict[str, str]] = []
     rcpt = e["recipient"]
@@ -54,7 +101,7 @@ def _alerts(e: sqlite3.Row) -> list[dict[str, str]]:
                 "text": "Aucune adresse de destinataire.",
             }
         )
-    elif not EMAIL_RE.match(rcpt):
+    elif not EMAIL_RE.fullmatch(rcpt):
         out.append(
             {
                 "level": "bloquant",
@@ -79,14 +126,6 @@ def _alerts(e: sqlite3.Row) -> list[dict[str, str]]:
                     "text": "Le montant HT du devis est inconnu.",
                 }
             )
-        elif text.fmt_eur(e["amount_ht"]) not in e["body"]:
-            out.append(
-                {
-                    "level": "attention",
-                    "code": "montant_absent_du_corps",
-                    "text": "Le montant du devis n'apparaît pas dans le texte.",
-                }
-            )
         if e["tva_pct"] is None:
             out.append(
                 {
@@ -95,6 +134,8 @@ def _alerts(e: sqlite3.Row) -> list[dict[str, str]]:
                     "text": "Le taux de TVA est inconnu.",
                 }
             )
+    if e["kind"] != "demande_info":
+        out += _price_alerts(e)
     return out
 
 
@@ -153,6 +194,95 @@ def get_email(conn: sqlite3.Connection, email_id: int) -> dict[str, Any]:
     return view(_load(conn, email_id))
 
 
+def _content(t: sqlite3.Row, kind: str) -> dict[str, Any]:
+    """Contenu d'un brouillon, d'après l'état actuel du ticket."""
+    known = bool(t["tva_known"])
+    tva = t["rate_pct"] if known else None
+    subject, body = text.build_email(
+        kind,
+        reference=t["reference"],
+        client=t["client_name"],
+        subject=t["subject"],
+        city=t["city"],
+        amount_ht=t["amount_ht"],
+        tva_pct=tva,
+        mention=t["mention"] if known else None,
+        quote_date=t["date"],
+        questions=[q["question"] for q in miss.client_questions(t)],
+    )
+    return {
+        "subject": subject,
+        "body": body,
+        "amount_ht": t["amount_ht"],
+        "tva_pct": tva,
+        "sources": json.dumps([t["source"]] if known and t["source"] else []),
+    }
+
+
+def sync_with_ticket(conn: sqlite3.Connection, before: sqlite3.Row, at: str) -> None:
+    """Après un changement du ticket : met à jour ou annule ses emails en attente.
+
+    Un brouillon que Bruno n'a pas retouché est réécrit. S'il l'a retouché, son texte est gardé et les
+    alertes signalent un prix ou un taux qui ne correspond plus.
+    """
+    ticket_id = before["id"]
+    t = tdb.get_row(conn, ticket_id, today().isoformat())
+    assert t is not None
+    for e in db.for_ticket(conn, ticket_id):
+        if e["status"] in FROZEN or e["sending"]:
+            continue
+        old, new = _content(before, e["kind"]), _content(t, e["kind"])
+        untouched = (e["subject"], e["body"]) == (old["subject"], old["body"])
+        answered = (
+            e["kind"] == "demande_info" and untouched and not miss.client_questions(t)
+        )
+        if t["step"] not in SEND_STEPS[e["kind"]] or (
+            answered and miss.client_questions(before)
+        ):
+            db.update(
+                conn, e["id"], status="annule", validated_at=None, fingerprint=None
+            )
+            why = (
+                "les réponses sont connues" if answered else "le devis a changé d'étape"
+            )
+            tdb.add_history(
+                conn,
+                ticket_id,
+                at,
+                "serveur",
+                "email_annule",
+                f"Email annulé : {why}.",
+                e["id"],
+            )
+            continue
+        if not untouched:
+            del new["subject"], new["body"]
+        fields = {k: v for k, v in new.items() if v != e[k]}
+        if not fields:
+            continue
+        if e["status"] == "valide":
+            fields |= {"status": "brouillon", "validated_at": None, "fingerprint": None}
+            tdb.add_history(
+                conn,
+                ticket_id,
+                at,
+                "serveur",
+                "validation_annulee",
+                "Validation de l'email annulée : le devis a changé.",
+                e["id"],
+            )
+        db.update(conn, e["id"], **fields)
+
+
+def _check_step(t: sqlite3.Row, kind: str) -> None:
+    if t["step"] not in SEND_STEPS[kind]:
+        fail(
+            409,
+            "etape_interdite",
+            "Le devis a changé d'étape : cet email ne peut plus partir.",
+        )
+
+
 def create_email(conn: sqlite3.Connection, ticket_id: int, kind: str) -> dict[str, Any]:
     at = now_iso()
     with transaction(conn):
@@ -169,36 +299,13 @@ def create_email(conn: sqlite3.Connection, ticket_id: int, kind: str) -> dict[st
         for existing in db.for_ticket(conn, ticket_id):
             if existing["kind"] == kind and existing["status"] not in FROZEN:
                 return view(existing)
-        # Seules les questions sur le chantier concernent le client, pas le montant ni le Sw.
-        questions = [
-            miss.missing_chantier(f)["question"]
-            for f in miss.TVA_FIELDS
-            if not t["tva_known"] and t[f] is None
-        ]
-        tva = t["rate_pct"] if t["tva_known"] else None
-        subject, body = text.build_email(
-            kind,
-            reference=t["reference"],
-            client=t["client_name"],
-            subject=t["subject"],
-            city=t["city"],
-            amount_ht=t["amount_ht"],
-            tva_pct=tva,
-            mention=t["mention"] if t["tva_known"] else None,
-            quote_date=t["date"],
-            questions=questions,
-        )
         email_id = db.insert(
             conn,
             ticket_id=ticket_id,
             kind=kind,
             status="brouillon",
             recipient=t["client_email"],
-            subject=subject,
-            body=body,
-            amount_ht=t["amount_ht"],
-            tva_pct=tva,
-            sources=json.dumps([t["source"]] if t["tva_known"] and t["source"] else []),
+            **_content(t, kind),
         )
         tdb.add_history(
             conn,
@@ -277,6 +384,9 @@ def validate_email(
         _check_editable(e, version)
         if e["status"] not in ("brouillon", "echec"):
             fail(409, "etat_interdit", "Cet email est déjà validé.")
+        t = tdb.get_row(conn, e["ticket_id"], today().isoformat())
+        assert t is not None
+        _check_step(t, e["kind"])
         blocking = [a["text"] for a in _alerts(e) if a["level"] == "bloquant"]
         if blocking:
             fail(
@@ -359,6 +469,7 @@ def send_email(
             )
         t = tdb.get_row(conn, e["ticket_id"], today().isoformat())
         assert t is not None
+        _check_step(t, e["kind"])
         current_tva = t["rate_pct"] if t["tva_known"] else None
         if (
             e["fingerprint"] != fingerprint(e)
