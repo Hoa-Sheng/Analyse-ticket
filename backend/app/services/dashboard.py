@@ -216,6 +216,14 @@ def get_dashboard(conn: sqlite3.Connection) -> dict[str, Any]:
             ),
             _amount_figure(conn, day),
         ],
+        "steps": [
+            {
+                "step": s,
+                "count": db.aggregate(conn, day, {"step": [s]})["n"],
+                "filter": {"step": [s]},
+            }
+            for s in tsvc.STEP_LABELS
+        ],
         "upcoming_jobs": _jobs(conn, start),
         "data_issues": [
             {

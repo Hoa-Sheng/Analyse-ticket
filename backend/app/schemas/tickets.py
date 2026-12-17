@@ -128,6 +128,12 @@ class DashboardFigure(BaseModel):
     filter: dict
 
 
+class StepCount(BaseModel):
+    step: Step
+    count: int
+    filter: dict
+
+
 class UpcomingJob(BaseModel):
     week: int
     day: str
@@ -153,6 +159,7 @@ class DataIssue(BaseModel):
 class Dashboard(BaseModel):
     todo: list[DashboardTodo]
     figures: list[DashboardFigure]
+    steps: list[StepCount]
     upcoming_jobs: UpcomingJobs
     data_issues: list[DataIssue]
 

@@ -192,3 +192,15 @@ test('clavier seul : la confirmation se ferme avec Échap et rend le focus', asy
   await expect(dialog(page)).toBeHidden()
   await expect(opener).toBeFocused()
 })
+
+test('9. le graphique des étapes dit le même nombre que la liste', async ({ page }) => {
+  await page.goto('/')
+  await ready(page)
+  const chart = page.getByRole('region', { name: 'Où en sont les devis' })
+  const row = chart.getByRole('link', { name: /^Accepté/ })
+  const count = Number((await row.innerText()).match(/\d+/)?.[0])
+  expect(count).toBeGreaterThan(0)
+  await row.click()
+  await expect(page).toHaveURL(/step=accepte/)
+  await expect(page.getByText(new RegExp(`^${count} tickets?$`))).toBeVisible()
+})

@@ -72,9 +72,16 @@ export interface DataIssue {
   filter: TicketFilter
 }
 
+export interface StepCount {
+  step: Step
+  count: number
+  filter: TicketFilter
+}
+
 export interface Dashboard {
   todo: TodoItem[]
   figures: Figure[]
+  steps: StepCount[]
   upcoming_jobs: { items: UpcomingJob[]; empty_reason: string | null }
   data_issues: DataIssue[]
 }

@@ -85,6 +85,7 @@ Total : 95 devis, soit les 98 lignes du fichier moins 3 lignes marquées « DOUB
 |---|---|
 | `todo` | Actions triées par urgence : `kind` (`email_a_valider`, `devis_a_faire`, `info_manquante`, `relance_en_retard`), `ticket_id`, `email_id` ou `null`, `title`, `detail`, `since_days` ou `null`, `action_label` |
 | `figures` | Chiffres clés : `key` (`devis_a_faire`, `devis_en_cours`, `envoyes_sans_reponse`, `montant_en_attente`), `label`, `value` en `Connu<number>`, `unit` (`devis` ou `eur`), `note` ou `null`, `filter` (paramètres de `GET /api/tickets`) |
+| `steps` | Nombre de tickets à chaque étape, pour le graphique : `step`, `count`, `filter`. Toujours les huit étapes, dans l'ordre du §2, même à zéro. Leur somme est le nombre total de tickets |
 | `upcoming_jobs` | `items` (`week`, `day`, `team`, `client`, `place`, `work`, `planned_hours`) et `empty_reason`, rempli si la liste est vide |
 | `data_issues` | `kind` (`doublon`, `date`, `montant`, `tva`, `statut`), `label`, `count`, `filter` |
 
