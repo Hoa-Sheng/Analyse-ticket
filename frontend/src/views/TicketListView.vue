@@ -3,11 +3,13 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { getTickets, type Step, type TicketPage } from '@/api'
 import BaseButton from '@/components/BaseButton.vue'
+import BasePanel from '@/components/BasePanel.vue'
 import ErrorBlock from '@/components/ErrorBlock.vue'
 import FormField from '@/components/FormField.vue'
 import IssueTags from '@/components/IssueTags.vue'
 import KnownValue from '@/components/KnownValue.vue'
 import StateBlock from '@/components/StateBlock.vue'
+import PageHeader from '@/components/PageHeader.vue'
 import StepBadge from '@/components/StepBadge.vue'
 import { usePageTitle } from '@/composables/usePageTitle'
 import { useRequest } from '@/composables/useRequest'
@@ -22,7 +24,6 @@ import {
 } from '@/utils/ticketFilters'
 
 const SEARCH_PAUSE_MS = 300
-const wide = window.matchMedia('(min-width: 1024px)').matches // filtres ouverts sur grand écran
 
 usePageTitle('Tickets')
 const route = useRoute()
@@ -86,51 +87,68 @@ const active = computed(() => {
 const pages = computed(() => Math.max(1, Math.ceil((tickets.data.value?.total ?? 0) / PAGE_SIZE)))
 const clearAll = () => router.push({ query: filters.value.sort === 'date' ? { sort: 'date' } : {} })
 const STEPS = Object.keys(STEP_LABELS) as Step[]
+
+// Téléphone : les filtres autres que la recherche sont repliés. Ordinateur : toujours affichés.
+const filtersOpen = ref(false)
+const hiddenCount = computed(() => active.value.filter((c) => c.key !== 'q').length)
+
+/** Toute la ligne ouvre le ticket ; le lien du client reste le point d'entrée au clavier. */
+function openTicket(id: number, event: MouseEvent) {
+  if ((event.target as HTMLElement).closest('a, button')) return
+  router.push(`/tickets/${id}`)
+}
 </script>
 
 <template>
-  <div class="flex flex-col gap-5">
-    <h1 class="text-2xl font-bold">Tickets</h1>
+  <div class="flex flex-col gap-4">
+    <PageHeader title="Tickets">
+      <template #meta>
+        <p v-if="tickets.data.value" aria-live="polite" class="text-ardoise-claire tabular">
+          {{ tickets.data.value.total }} {{ tickets.data.value.total > 1 ? 'tickets' : 'ticket' }}
+        </p>
+      </template>
+    </PageHeader>
 
-    <form class="flex flex-col gap-4" role="search" @submit.prevent>
-      <FormField id="recherche" label="Rechercher" required>
-        <template #default="slot">
-          <input :id="slot.id" v-model="q" class="field-control" type="search" autocomplete="off" />
-        </template>
-      </FormField>
-      <details :open="wide" class="bg-surface border-trait rounded-control border">
-        <summary class="min-h-touch flex cursor-pointer items-center px-3 font-bold">
-          Filtres et tri
-        </summary>
-        <div class="flex flex-col gap-4 px-3 pb-3 lg:grid lg:grid-cols-2">
+    <BasePanel title="Liste des tickets" flush>
+      <form
+        class="border-trait flex flex-col gap-3 p-4 lg:grid lg:grid-cols-[1fr_14rem_14rem] lg:gap-x-3 lg:gap-y-3"
+        :class="{ 'border-b': tickets.data.value?.items.length }"
+        role="search"
+        @submit.prevent
+      >
+        <FormField id="recherche" label="Rechercher" required>
+          <template #default="slot">
+            <input
+              :id="slot.id"
+              v-model="q"
+              class="field-control"
+              type="search"
+              autocomplete="off"
+            />
+          </template>
+        </FormField>
+        <button
+          type="button"
+          class="min-h-touch rounded-control border-ardoise-claire bg-surface flex items-center justify-between gap-3 border px-3 font-bold lg:hidden"
+          aria-controls="filtres"
+          :aria-expanded="filtersOpen"
+          @click="filtersOpen = !filtersOpen"
+        >
+          <span>Filtres et tri</span>
+          <span class="text-ardoise-claire font-normal">
+            {{ hiddenCount ? `${hiddenCount} ${hiddenCount > 1 ? 'actifs' : 'actif'}` : 'aucun' }}
+          </span>
+        </button>
+        <div
+          id="filtres"
+          class="flex-col gap-3 lg:contents"
+          :class="filtersOpen ? 'flex' : 'hidden lg:contents'"
+        >
           <FormField id="client" label="Client" required>
             <template #default="slot">
               <input :id="slot.id" v-model="client" class="field-control" autocomplete="off" />
             </template>
           </FormField>
-          <fieldset class="order-1 flex flex-col gap-1 lg:col-span-2">
-            <legend class="font-bold">Étape</legend>
-            <div class="flex flex-col lg:flex-row lg:flex-wrap lg:gap-x-6">
-              <label v-for="s in STEPS" :key="s" class="min-h-touch flex items-center gap-3">
-                <input
-                  type="checkbox"
-                  class="size-5"
-                  :checked="filters.step.includes(s)"
-                  @change="toggleStep(s)"
-                />
-                {{ STEP_LABELS[s] }}
-              </label>
-            </div>
-          </fieldset>
-          <label class="min-h-touch order-1 flex items-center gap-3 lg:col-span-2">
-            <input
-              type="checkbox"
-              class="size-5"
-              :checked="filters.overdue"
-              @change="update({ overdue: !filters.overdue })"
-            />
-            Retards seulement
-          </label>
           <FormField id="tri" label="Trier par" required>
             <template #default="slot">
               <select
@@ -149,150 +167,181 @@ const STEPS = Object.keys(STEP_LABELS) as Step[]
               </select>
             </template>
           </FormField>
+          <div
+            class="flex flex-col gap-3 lg:col-span-3 lg:flex-row lg:items-center lg:justify-between"
+          >
+            <fieldset class="flex flex-col gap-1.5 lg:flex-row lg:flex-wrap lg:items-center">
+              <legend class="font-bold lg:float-left lg:mr-3 lg:mb-0">Étape</legend>
+              <div class="flex flex-wrap gap-2">
+                <label
+                  v-for="s in STEPS"
+                  :key="s"
+                  class="group min-h-touch rounded-control border-ardoise-claire bg-surface hover:bg-craie has-checked:border-ardoise has-checked:bg-ardoise has-checked:text-surface has-focus-visible:outline-cordeau relative inline-flex cursor-pointer items-center gap-1.5 border px-3 has-focus-visible:outline-3 has-focus-visible:outline-offset-2 lg:min-h-9"
+                >
+                  <input
+                    type="checkbox"
+                    class="absolute inset-0 size-full cursor-pointer opacity-0"
+                    :checked="filters.step.includes(s)"
+                    @change="toggleStep(s)"
+                  />
+                  <svg
+                    class="hidden size-4 group-has-checked:block"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M4 12l5 5L20 6" />
+                  </svg>
+                  {{ STEP_LABELS[s] }}
+                </label>
+              </div>
+            </fieldset>
+            <label
+              class="group min-h-touch rounded-control border-ardoise-claire bg-surface hover:bg-craie has-checked:border-crayon has-checked:bg-crayon has-checked:text-surface has-focus-visible:outline-cordeau relative inline-flex shrink-0 cursor-pointer items-center gap-1.5 self-start border whitespace-nowrap px-3 has-focus-visible:outline-3 has-focus-visible:outline-offset-2 lg:min-h-9"
+            >
+              <input
+                type="checkbox"
+                class="absolute inset-0 size-full cursor-pointer opacity-0"
+                :checked="filters.overdue"
+                @change="update({ overdue: !filters.overdue })"
+              />
+              <svg
+                class="hidden size-4 group-has-checked:block"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="3"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M4 12l5 5L20 6" />
+              </svg>
+              Retards seulement
+            </label>
+          </div>
         </div>
-      </details>
-    </form>
 
-    <ul v-if="active.length" class="flex flex-wrap items-center gap-2" aria-label="Filtres actifs">
-      <li v-for="chip in active" :key="chip.key">
-        <button
-          type="button"
-          class="bg-cordeau-pale text-ardoise border-cordeau rounded-badge min-h-touch inline-flex items-center gap-2 border px-3"
-          :aria-label="`Retirer le filtre : ${chip.label}`"
-          @click="update(chip.clear)"
+        <ul
+          v-if="active.length"
+          class="flex flex-wrap items-center gap-2 lg:col-span-3"
+          :class="{ 'lg:hidden': !filters.issue }"
+          aria-label="Filtres actifs"
         >
-          {{ chip.label }}
-          <svg
-            class="size-4"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="3"
-            stroke-linecap="round"
-            aria-hidden="true"
-          >
-            <path d="M6 6l12 12M18 6L6 18" />
-          </svg>
-        </button>
-      </li>
-      <li>
-        <button
-          type="button"
-          class="text-cordeau min-h-touch px-2 font-bold underline"
-          @click="clearAll"
-        >
-          Tout effacer
-        </button>
-      </li>
-    </ul>
+          <li v-for="chip in active" :key="chip.key" :class="{ 'lg:hidden': chip.key !== 'issue' }">
+            <button
+              type="button"
+              class="bg-cordeau-pale text-ardoise border-cordeau rounded-badge min-h-touch inline-flex items-center gap-2 border px-3"
+              :aria-label="`Retirer le filtre : ${chip.label}`"
+              @click="update(chip.clear)"
+            >
+              {{ chip.label }}
+              <svg
+                class="size-4"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="3"
+                stroke-linecap="round"
+                aria-hidden="true"
+              >
+                <path d="M6 6l12 12M18 6L6 18" />
+              </svg>
+            </button>
+          </li>
+          <li>
+            <button
+              type="button"
+              class="text-cordeau min-h-touch px-2 font-bold underline"
+              @click="clearAll"
+            >
+              Tout effacer
+            </button>
+          </li>
+        </ul>
+      </form>
 
-    <StateBlock
-      v-if="tickets.loading.value && !tickets.data.value"
-      kind="loading"
-      title="Chargement des tickets"
-    />
-    <ErrorBlock
-      v-else-if="tickets.error.value"
-      :message="tickets.error.value.message"
-      @retry="load"
-    />
-
-    <template v-else-if="tickets.data.value">
-      <StateBlock
-        v-if="!tickets.data.value.items.length && tickets.data.value.total"
-        kind="empty"
-        title="Cette page n’existe pas"
-        :text="`La liste s’arrête à la page ${pages}.`"
-      >
-        <template #action>
-          <BaseButton variant="secondary" @click="update({ page: 1 })"
-            >Revenir à la première page</BaseButton
-          >
-        </template>
-      </StateBlock>
-      <StateBlock
-        v-else-if="!tickets.data.value.items.length"
-        kind="empty"
-        title="Aucun ticket ne correspond"
-        :text="
-          active.length
-            ? 'Retire un filtre pour en voir plus.'
-            : 'Il n’y a aucun ticket pour l’instant.'
-        "
-      >
-        <template v-if="active.length" #action>
-          <BaseButton variant="secondary" @click="clearAll">Tout effacer</BaseButton>
-        </template>
-      </StateBlock>
-
-      <template v-else>
-        <p aria-live="polite" class="text-ardoise-claire">
-          {{ tickets.data.value.total }} {{ tickets.data.value.total > 1 ? 'tickets' : 'ticket' }}
-        </p>
-
-        <ul class="flex flex-col gap-2 lg:hidden">
+      <template v-if="tickets.data.value?.items.length && !tickets.error.value">
+        <ul class="divide-trait divide-y xl:hidden">
           <li v-for="t in tickets.data.value.items" :key="t.id">
             <RouterLink
               :to="`/tickets/${t.id}`"
-              class="bg-surface border-trait rounded-control min-h-touch-lg flex flex-col gap-1 border p-4"
+              class="min-h-touch-lg hover:bg-craie flex flex-col gap-1 px-4 py-3"
             >
-              <span class="font-bold">{{ t.client.name }}</span>
-              <span>{{ t.subject }}</span>
-              <span class="flex flex-wrap items-center gap-2">
+              <span class="flex flex-wrap items-baseline justify-between gap-x-3">
+                <span class="min-w-0 font-bold wrap-anywhere">{{ t.client.name }}</span>
+                <span class="tabular font-bold whitespace-nowrap">
+                  <KnownValue :known="t.amount_ht" kind="amount" />
+                </span>
+              </span>
+              <span class="line-clamp-2">{{ t.subject }}</span>
+              <span class="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <StepBadge :step="t.step" />
                 <span v-if="t.overdue_days !== null" class="text-crayon font-bold">{{
                   formatOverdue(t.overdue_days)
                 }}</span>
               </span>
               <IssueTags :issues="t.issues" />
-              <span><KnownValue :known="t.amount_ht" kind="amount" /></span>
-              <span v-if="t.next_action" class="text-cordeau font-bold">{{
+              <span v-if="t.next_action" class="text-cordeau-fonce font-bold">{{
                 t.next_action.label
               }}</span>
             </RouterLink>
           </li>
         </ul>
 
-        <table class="bg-surface border-trait hidden w-full border text-left lg:table">
+        <table class="hidden w-full text-left xl:table">
           <caption class="sr-only">
             Liste des tickets
           </caption>
-          <thead>
-            <tr class="border-trait border-b">
-              <th scope="col" class="p-3">Client</th>
-              <th scope="col" class="p-3">Objet</th>
-              <th scope="col" class="p-3">Étape</th>
-              <th scope="col" class="p-3">Date</th>
-              <th scope="col" class="p-3 text-right whitespace-nowrap">Montant HT</th>
-              <th scope="col" class="p-3">Prochaine action</th>
+          <thead class="bg-craie text-ardoise-claire border-trait border-b text-xs">
+            <tr>
+              <th scope="col" class="px-4 py-1.5 font-bold">Client</th>
+              <th scope="col" class="px-3 py-1.5 font-bold">Objet</th>
+              <th scope="col" class="px-3 py-1.5 font-bold">Étape</th>
+              <th scope="col" class="px-3 py-1.5 font-bold">Date</th>
+              <th scope="col" class="px-3 py-1.5 text-right font-bold whitespace-nowrap">
+                Montant HT
+              </th>
+              <th scope="col" class="px-4 py-1.5 font-bold whitespace-nowrap">Prochaine action</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody class="divide-trait divide-y">
             <tr
               v-for="t in tickets.data.value.items"
               :key="t.id"
-              class="border-trait border-b align-top"
+              class="hover:bg-craie focus-within:bg-craie h-14 cursor-pointer"
+              @click="openTicket(t.id, $event)"
             >
-              <th scope="row" class="p-3 font-bold">
-                <RouterLink :to="`/tickets/${t.id}`" class="text-cordeau underline">{{
-                  t.client.name
-                }}</RouterLink>
+              <th scope="row" class="max-w-52 px-4 py-1.5 text-left align-middle font-bold">
+                <RouterLink
+                  :to="`/tickets/${t.id}`"
+                  class="text-cordeau-fonce line-clamp-2 leading-5 hover:underline focus-visible:underline"
+                  >{{ t.client.name }}</RouterLink
+                >
               </th>
-              <td class="p-3">
-                {{ t.subject }}
-                <IssueTags :issues="t.issues" class="mt-1" />
+              <td class="px-3 py-1.5 align-middle">
+                <span class="line-clamp-2 leading-5">{{ t.subject }}</span>
               </td>
-              <td class="p-3">
+              <td class="px-3 py-1.5 align-middle whitespace-nowrap">
                 <StepBadge :step="t.step" />
-                <p v-if="t.overdue_days !== null" class="text-crayon mt-1 font-bold">
+                <p v-if="t.overdue_days !== null" class="text-crayon text-xs font-bold">
                   {{ formatOverdue(t.overdue_days) }}
                 </p>
               </td>
-              <td class="p-3"><KnownValue :known="t.date" kind="date" /></td>
-              <td class="p-3 text-right whitespace-nowrap">
-                <KnownValue :known="t.amount_ht" kind="amount" bare />
+              <td class="tabular px-3 py-1.5 align-middle whitespace-nowrap">
+                <KnownValue :known="t.date" kind="date" />
               </td>
-              <td class="p-3">{{ t.next_action?.label }}</td>
+              <td class="px-3 py-1.5 text-right align-middle whitespace-nowrap">
+                <span class="tabular block leading-5 font-bold"
+                  ><KnownValue :known="t.amount_ht" kind="amount" bare
+                /></span>
+                <IssueTags :issues="t.issues" class="justify-end" />
+              </td>
+              <td class="px-4 py-1.5 align-middle whitespace-nowrap">{{ t.next_action?.label }}</td>
             </tr>
           </tbody>
         </table>
@@ -300,7 +349,7 @@ const STEPS = Object.keys(STEP_LABELS) as Step[]
         <nav
           v-if="pages > 1"
           aria-label="Pages"
-          class="flex flex-wrap items-center justify-between gap-3"
+          class="border-trait flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3"
         >
           <BaseButton
             variant="secondary"
@@ -317,6 +366,45 @@ const STEPS = Object.keys(STEP_LABELS) as Step[]
           >
         </nav>
       </template>
+    </BasePanel>
+
+    <StateBlock
+      v-if="tickets.loading.value && !tickets.data.value"
+      kind="loading"
+      title="Chargement des tickets"
+    />
+    <ErrorBlock
+      v-else-if="tickets.error.value"
+      :message="tickets.error.value.message"
+      @retry="load"
+    />
+    <template v-else-if="tickets.data.value && !tickets.data.value.items.length">
+      <StateBlock
+        v-if="tickets.data.value.total"
+        kind="empty"
+        title="Cette page n’existe pas"
+        :text="`La liste s’arrête à la page ${pages}.`"
+      >
+        <template #action>
+          <BaseButton variant="secondary" @click="update({ page: 1 })"
+            >Revenir à la première page</BaseButton
+          >
+        </template>
+      </StateBlock>
+      <StateBlock
+        v-else
+        kind="empty"
+        title="Aucun ticket ne correspond"
+        :text="
+          active.length
+            ? 'Retire un filtre pour en voir plus.'
+            : 'Il n’y a aucun ticket pour l’instant.'
+        "
+      >
+        <template v-if="active.length" #action>
+          <BaseButton variant="secondary" @click="clearAll">Tout effacer</BaseButton>
+        </template>
+      </StateBlock>
     </template>
   </div>
 </template>

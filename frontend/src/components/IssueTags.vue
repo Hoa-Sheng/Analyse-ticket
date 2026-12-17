@@ -9,13 +9,7 @@ const label = (code: string) => ISSUE_LABELS[code as keyof typeof ISSUE_LABELS] 
 </script>
 
 <template>
-  <ul v-if="shown.length" class="flex flex-wrap gap-2" aria-label="À vérifier">
-    <li
-      v-for="code in shown"
-      :key="code"
-      class="bg-chene-pale text-chene border-chene rounded-badge inline-flex min-h-7 items-center border px-2 font-bold"
-    >
-      {{ label(code) }}
-    </li>
+  <ul v-if="shown.length" class="text-chene flex flex-wrap gap-x-3 text-xs" aria-label="À vérifier">
+    <li v-for="code in shown" :key="code">{{ label(code) }}</li>
   </ul>
 </template>

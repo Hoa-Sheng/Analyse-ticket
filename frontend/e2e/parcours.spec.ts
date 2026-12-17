@@ -53,7 +53,7 @@ test('2. email : modifier, valider, confirmer, envoyer, retrouver la trace', asy
   await expect(page.getByRole('heading', { level: 1, name: 'Famille Marchetti' })).toBeVisible()
   const history = page.getByRole('region', { name: 'Historique' })
   await expect(history).toContainText('Email envoyé en simulation')
-  await expect(page.getByText('Envoyé', { exact: true }).first()).toBeVisible()
+  await expect(page.getByText('Étape 4 sur 5 : Envoyé')).toBeVisible()
   expect((await getTicket(page.request, 11)).step).toBe('envoye')
 })
 

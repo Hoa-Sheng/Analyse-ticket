@@ -13,11 +13,13 @@ import {
   type TicketPatch,
 } from '@/api'
 import BaseButton from '@/components/BaseButton.vue'
+import BasePanel from '@/components/BasePanel.vue'
 import EmailStatusBadge from '@/components/EmailStatusBadge.vue'
 import IssueTags from '@/components/IssueTags.vue'
 import ErrorBlock from '@/components/ErrorBlock.vue'
 import KnownValue from '@/components/KnownValue.vue'
 import MissingAnswer from '@/components/MissingAnswer.vue'
+import PageHeader from '@/components/PageHeader.vue'
 import StateBlock from '@/components/StateBlock.vue'
 import StepBadge from '@/components/StepBadge.vue'
 import StepRuler from '@/components/StepRuler.vue'
@@ -228,47 +230,53 @@ const chantierKeys = Object.keys(CHANTIER_LABELS) as (keyof Chantier)[]
     @retry="load"
   />
 
-  <div v-else-if="t" class="flex flex-col gap-8">
-    <header class="flex flex-col gap-3">
-      <p>
+  <div v-else-if="t" class="flex flex-col gap-4">
+    <PageHeader :title="t.client.name" :subtitle="t.subject">
+      <template #back>
         <RouterLink
           :to="listLink"
           class="text-cordeau min-h-touch inline-flex items-center font-bold underline"
         >
           Tous les tickets
         </RouterLink>
-      </p>
-      <h1 class="text-2xl font-bold">{{ t.client.name }}</h1>
-      <p class="text-lg">{{ t.subject }}</p>
-      <p class="flex flex-wrap items-center gap-2">
+      </template>
+      <template #meta>
         <StepBadge :step="t.step" />
         <span v-if="t.city" class="text-ardoise-claire">{{ t.city }}</span>
-        <span class="text-ardoise-claire">Référence {{ t.reference }}</span>
-      </p>
-      <IssueTags :issues="t.issues" />
-      <StepRuler :step="t.step" />
-      <p v-if="t.overdue_days !== null" class="text-crayon font-bold">
-        {{ formatOverdue(t.overdue_days) }}.
-      </p>
-      <div class="flex flex-wrap items-center gap-x-4">
-        <p>Montant : <KnownValue :known="t.amount_ht" kind="amount" /></p>
-        <button
-          v-if="canCorrect && t.amount_ht.value !== null"
-          type="button"
-          class="text-cordeau min-h-touch px-1 font-bold underline"
-          :aria-expanded="editing === 'montant_ht'"
-          @click="editing = editing === 'montant_ht' ? null : 'montant_ht'"
+        <span class="text-ardoise-claire"
+          >Référence <span class="tabular">{{ t.reference }}</span></span
         >
-          {{ editing === 'montant_ht' ? 'Fermer' : 'Modifier le montant' }}
-        </button>
-      </div>
+        <span class="text-ardoise-claire"
+          >Devis du <KnownValue :known="t.date" kind="date" class="text-ardoise"
+        /></span>
+        <span class="inline-flex flex-wrap items-center gap-x-3">
+          <span class="font-bold"><KnownValue :known="t.amount_ht" kind="amount" /></span>
+          <button
+            v-if="canCorrect && t.amount_ht.value !== null"
+            type="button"
+            class="text-cordeau min-h-touch px-1 font-bold underline"
+            :aria-expanded="editing === 'montant_ht'"
+            @click="editing = editing === 'montant_ht' ? null : 'montant_ht'"
+          >
+            {{ editing === 'montant_ht' ? 'Fermer' : 'Modifier le montant' }}
+          </button>
+        </span>
+        <span v-if="t.overdue_days !== null" class="text-crayon font-bold">{{
+          formatOverdue(t.overdue_days)
+        }}</span>
+        <IssueTags :issues="t.issues" />
+      </template>
+    </PageHeader>
+
+    <StepRuler :step="t.step" />
+
+    <BasePanel v-if="editing === 'montant_ht'" title="Modifier le montant">
       <MissingAnswer
-        v-if="editing === 'montant_ht'"
         :missing="correction('montant_ht')"
         :busy="busy"
         :save="answer('montant_ht')"
       />
-    </header>
+    </BasePanel>
 
     <div v-if="actionError" ref="errorBox">
       <StateBlock kind="error" title="Ça n’a pas marché" :text="actionError">
@@ -278,156 +286,204 @@ const chantierKeys = Object.keys(CHANTIER_LABELS) as (keyof Chantier)[]
       </StateBlock>
     </div>
 
-    <div class="grid grid-cols-1 gap-8 xl:grid-cols-2 xl:items-start">
-      <div class="flex flex-col gap-8">
-        <section
-          v-if="t.next_action && gesture"
-          aria-labelledby="suite"
-          class="border-cordeau bg-cordeau-pale rounded-control flex flex-col gap-3 border-2 p-4"
+    <div class="grid grid-cols-1 gap-4 xl:grid-cols-3 xl:items-start">
+      <div class="flex min-w-0 flex-col gap-4 xl:col-span-2">
+        <BasePanel
+          v-if="t.next_action || stepButtons.length || otherEmailKinds.length"
+          :title="t.next_action ? 'Prochaine action' : 'Actions'"
+          class="border-cordeau!"
         >
-          <h2 id="suite" class="text-xl font-bold">Prochaine action</h2>
-          <p class="text-lg font-bold">{{ t.next_action.label }}</p>
-          <template v-if="gesture.type === 'clarify'">
-            <p>
-              Le suivi d’origine ne dit pas où en est ce devis. Valeur d’origine :
-              <code class="tabular">{{ t.source_status || 'vide' }}</code>
-            </p>
-            <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-              <BaseButton
-                v-for="s in allowed"
-                :key="s"
-                variant="secondary"
-                :disabled="busy"
-                @click="changeStep(s)"
-              >
-                {{ stepLabel(s) }}
-              </BaseButton>
+          <div class="flex flex-col gap-4">
+            <template v-if="t.next_action">
+              <p class="text-xl font-bold">{{ t.next_action.label }}</p>
+              <template v-if="gesture">
+                <template v-if="gesture.type === 'clarify'">
+                  <p>
+                    Le suivi d’origine ne dit pas où en est ce devis. Valeur d’origine :
+                    <code class="tabular">{{ t.source_status || 'vide' }}</code>
+                  </p>
+                  <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+                    <BaseButton
+                      v-for="s in allowed"
+                      :key="s"
+                      variant="secondary"
+                      :disabled="busy"
+                      @click="changeStep(s)"
+                    >
+                      {{ stepLabel(s) }}
+                    </BaseButton>
+                  </div>
+                </template>
+                <RouterLink
+                  v-else-if="gesture.type === 'open'"
+                  :to="`/emails/${gesture.emailId}`"
+                  class="bg-cordeau text-surface rounded-control min-h-touch-lg border-cordeau hover:bg-cordeau-fonce inline-flex items-center justify-center border px-5 font-bold sm:self-start"
+                >
+                  Relire l’email en cours
+                </RouterLink>
+                <BaseButton
+                  v-else-if="gesture.type === 'create'"
+                  class="sm:self-start"
+                  :loading="busy"
+                  @click="prepareEmail(gesture.kind)"
+                >
+                  {{ EMAIL_CREATE_LABELS[gesture.kind] }}
+                </BaseButton>
+                <BaseButton
+                  v-else
+                  class="sm:self-start"
+                  :loading="busy"
+                  @click="changeStep(gesture.step)"
+                >
+                  {{ STEP_ACTION_LABELS[gesture.step] }}
+                </BaseButton>
+              </template>
+            </template>
+
+            <div
+              v-if="t.step !== 'a_clarifier' && stepButtons.length"
+              role="group"
+              aria-labelledby="etapes"
+              class="border-trait flex flex-col gap-2 border-t pt-3"
+            >
+              <p id="etapes" class="text-ardoise-claire">Changer l’étape</p>
+              <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+                <BaseButton
+                  v-for="s in stepButtons"
+                  :key="s"
+                  variant="secondary"
+                  :disabled="busy"
+                  @click="changeStep(s)"
+                >
+                  {{ stepLabel(s) }}
+                </BaseButton>
+              </div>
             </div>
-          </template>
-          <RouterLink
-            v-else-if="gesture.type === 'open'"
-            :to="`/emails/${gesture.emailId}`"
-            class="bg-cordeau text-surface rounded-control min-h-touch-lg border-cordeau inline-flex items-center justify-center border-2 px-5 font-bold"
-          >
-            Relire l’email en cours
-          </RouterLink>
-          <BaseButton
-            v-else-if="gesture.type === 'create'"
-            :loading="busy"
-            @click="prepareEmail(gesture.kind)"
-          >
-            {{ EMAIL_CREATE_LABELS[gesture.kind] }}
-          </BaseButton>
-          <BaseButton v-else :loading="busy" @click="changeStep(gesture.step)">
-            {{ STEP_ACTION_LABELS[gesture.step] }}
-          </BaseButton>
-        </section>
-        <p v-else-if="t.next_action" class="text-lg font-bold">{{ t.next_action.label }}.</p>
 
-        <section v-if="t.missing_info.length" aria-labelledby="manque" class="flex flex-col gap-4">
-          <h2 id="manque" class="text-xl font-bold">Il manque des informations</h2>
-          <div
-            v-for="m in t.missing_info"
-            :key="m.information"
-            class="bg-surface border-chene rounded-control border-l-4 p-4"
-          >
-            <MissingAnswer
-              :missing="m"
-              :busy="busy"
-              :note-only="!canAnswer(m.information)"
-              :save="canAnswer(m.information) ? answer(m.information) : addNote"
-            />
+            <div
+              v-if="otherEmailKinds.length"
+              role="group"
+              aria-labelledby="ecrire"
+              class="border-trait flex flex-col gap-2 border-t pt-3"
+            >
+              <p id="ecrire" class="text-ardoise-claire">Écrire au client</p>
+              <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+                <BaseButton
+                  v-for="kind in otherEmailKinds"
+                  :key="kind"
+                  variant="secondary"
+                  :disabled="busy"
+                  @click="prepareEmail(kind)"
+                >
+                  {{ EMAIL_CREATE_LABELS[kind] }}
+                </BaseButton>
+              </div>
+            </div>
           </div>
-        </section>
+        </BasePanel>
 
-        <section
-          v-if="t.step !== 'a_clarifier' && stepButtons.length"
-          aria-labelledby="etapes"
-          class="flex flex-col gap-3"
+        <BasePanel
+          v-if="t.missing_info.length"
+          title="Il manque des informations"
+          :count="t.missing_info.length"
+          flush
         >
-          <h2 id="etapes" class="text-xl font-bold">Changer l’étape</h2>
-          <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-            <BaseButton
-              v-for="s in stepButtons"
-              :key="s"
-              variant="secondary"
-              :disabled="busy"
-              @click="changeStep(s)"
-            >
-              {{ stepLabel(s) }}
-            </BaseButton>
-          </div>
-        </section>
+          <ul class="divide-trait divide-y">
+            <li v-for="m in t.missing_info" :key="m.information" class="p-4">
+              <MissingAnswer
+                :missing="m"
+                :busy="busy"
+                :note-only="!canAnswer(m.information)"
+                :save="canAnswer(m.information) ? answer(m.information) : addNote"
+              />
+            </li>
+          </ul>
+        </BasePanel>
 
-        <section v-if="otherEmailKinds.length" aria-labelledby="ecrire" class="flex flex-col gap-3">
-          <h2 id="ecrire" class="text-xl font-bold">Écrire au client</h2>
-          <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-            <BaseButton
-              v-for="kind in otherEmailKinds"
-              :key="kind"
-              variant="secondary"
-              :disabled="busy"
-              @click="prepareEmail(kind)"
+        <BasePanel title="Lignes du devis" :count="t.lines.length" flush>
+          <p v-if="!t.lines.length" class="text-ardoise-claire p-4">Aucune ligne pour ce devis.</p>
+          <ul v-else class="divide-trait divide-y">
+            <li
+              v-for="line in t.lines"
+              :key="line.rank"
+              class="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6"
             >
-              {{ EMAIL_CREATE_LABELS[kind] }}
-            </BaseButton>
-          </div>
-        </section>
-
-        <section aria-labelledby="devis" class="flex flex-col gap-3">
-          <h2 id="devis" class="text-xl font-bold">Lignes du devis</h2>
-          <StateBlock v-if="!t.lines.length" kind="empty" title="Aucune ligne pour ce devis" />
-          <ul v-else class="bg-surface border-trait rounded-control divide-trait divide-y border">
-            <li v-for="line in t.lines" :key="line.rank" class="flex flex-col gap-1 p-4">
-              <p class="font-bold">{{ line.label }}</p>
-              <p class="text-ardoise-claire">
-                {{ MAPPING_LABELS[line.mapping_status]
-                }}<template v-if="line.product_ref"> · {{ line.product_ref }}</template>
-              </p>
-              <p>
-                Quantité :
-                <span v-if="line.quantity !== null" class="tabular">{{
-                  line.quantity.toLocaleString('fr-FR')
-                }}</span>
-                <span v-else class="text-chene font-bold">Inconnue</span>
-                · Montant :
+              <div class="min-w-0">
+                <p class="font-bold">{{ line.label }}</p>
+                <p class="text-ardoise-claire text-xs">
+                  {{ MAPPING_LABELS[line.mapping_status] }}
+                  <span v-if="line.product_ref" class="tabular ml-2">{{ line.product_ref }}</span>
+                </p>
+              </div>
+              <p class="flex shrink-0 flex-wrap items-baseline gap-x-4 sm:justify-end">
+                <span>
+                  Quantité
+                  <span v-if="line.quantity !== null" class="tabular">{{
+                    line.quantity.toLocaleString('fr-FR')
+                  }}</span>
+                  <span v-else class="text-chene font-bold">inconnue</span>
+                </span>
                 <span v-if="line.amount_ht !== null" class="tabular font-bold">{{
                   formatAmount(line.amount_ht) + ' HT'
                 }}</span>
-                <span v-else class="text-chene font-bold">Inconnu</span>
+                <span v-else class="text-chene font-bold">Montant inconnu</span>
               </p>
             </li>
           </ul>
-        </section>
+        </BasePanel>
 
-        <section aria-labelledby="tva" class="flex flex-col gap-3">
-          <h2 id="tva" class="text-xl font-bold">TVA</h2>
-          <div :class="{ 'text-lg font-bold': t.tva.rate_pct.value !== null }">
-            <KnownValue :known="t.tva.rate_pct" kind="rate" full />
-          </div>
-          <p v-if="t.tva.mention">{{ t.tva.mention }}</p>
-          <p v-if="t.tva.rule_code" class="text-ardoise-claire">Règle : {{ t.tva.rule_code }}</p>
-          <p v-if="t.tva.rate_pct.value !== null" class="text-ardoise-claire">
-            {{
-              t.tva.origin === 'calcul'
-                ? 'Taux calculé par le système.'
-                : 'Taux enregistré avec les données du devis.'
-            }}
-          </p>
-          <ul v-if="t.tva.sources.length" class="text-ardoise-claire list-disc pl-5">
-            <li v-for="source in t.tva.sources" :key="source">Source : {{ source }}</li>
-          </ul>
-        </section>
+        <BasePanel title="Historique" :count="t.history.length" flush>
+          <p v-if="!t.history.length" class="text-ardoise-claire p-4">Rien dans l’historique.</p>
+          <ol v-else class="divide-trait divide-y">
+            <li
+              v-for="(h, i) in t.history"
+              :key="i"
+              class="flex flex-col px-4 py-2 sm:grid sm:grid-cols-[9rem_6rem_1fr] sm:gap-x-4"
+            >
+              <span class="tabular text-ardoise-claire">{{ formatDateTime(h.at) }}</span>
+              <span class="text-ardoise-claire">{{ ACTOR_LABELS[h.actor] }}</span>
+              <span class="min-w-0">
+                {{ h.text }}
+                <RouterLink
+                  v-if="h.email_id"
+                  :to="`/emails/${h.email_id}`"
+                  class="text-cordeau min-h-touch inline-flex items-center font-bold underline sm:ml-2"
+                >
+                  Voir l’email
+                </RouterLink>
+              </span>
+            </li>
+          </ol>
+        </BasePanel>
       </div>
 
-      <div class="flex flex-col gap-8">
-        <section aria-labelledby="chantier" class="flex flex-col gap-3">
-          <h2 id="chantier" class="text-xl font-bold">Chantier</h2>
-          <dl class="bg-surface border-trait rounded-control divide-trait divide-y border">
+      <div class="flex min-w-0 flex-col gap-4">
+        <BasePanel title="TVA">
+          <div class="flex flex-col gap-2">
+            <div :class="{ 'text-lg font-bold': t.tva.rate_pct.value !== null }">
+              <KnownValue :known="t.tva.rate_pct" kind="rate" full />
+            </div>
+            <p v-if="t.tva.mention">{{ t.tva.mention }}</p>
+            <p v-if="t.tva.rule_code" class="text-ardoise-claire">Règle : {{ t.tva.rule_code }}</p>
+            <p v-if="t.tva.rate_pct.value !== null" class="text-ardoise-claire">
+              {{
+                t.tva.origin === 'calcul'
+                  ? 'Taux calculé par le système.'
+                  : 'Taux enregistré avec les données du devis.'
+              }}
+            </p>
+            <ul v-if="t.tva.sources.length" class="text-ardoise-claire list-disc pl-5">
+              <li v-for="source in t.tva.sources" :key="source">Source : {{ source }}</li>
+            </ul>
+          </div>
+        </BasePanel>
+
+        <BasePanel title="Chantier" flush>
+          <dl class="divide-trait divide-y">
             <div
               v-for="key in chantierKeys"
               :key="key"
-              class="flex flex-wrap items-center justify-between gap-x-4 px-4 py-2"
+              class="flex flex-wrap items-center justify-between gap-x-4 px-4 py-1"
             >
               <dt>{{ CHANTIER_LABELS[key] }}</dt>
               <dd class="flex flex-wrap items-center gap-x-3 font-bold">
@@ -451,44 +507,25 @@ const chantierKeys = Object.keys(CHANTIER_LABELS) as (keyof Chantier)[]
               </dd>
             </div>
           </dl>
-        </section>
+        </BasePanel>
 
-        <section aria-labelledby="emails" class="flex flex-col gap-3">
-          <h2 id="emails" class="text-xl font-bold">Emails</h2>
-          <StateBlock v-if="!t.emails.length" kind="empty" title="Aucun email pour ce ticket" />
-          <ul v-else class="flex flex-col gap-2">
+        <BasePanel title="Emails" :count="t.emails.length || undefined" flush>
+          <p v-if="!t.emails.length" class="text-ardoise-claire p-4">Aucun email pour ce ticket.</p>
+          <ul v-else class="divide-trait divide-y">
             <li v-for="email in t.emails" :key="email.id">
               <RouterLink
                 :to="`/emails/${email.id}`"
-                class="bg-surface border-trait rounded-control min-h-touch-lg flex flex-col gap-1 border p-4"
+                class="min-h-touch-lg hover:bg-craie flex flex-col gap-1 px-4 py-3"
               >
-                <span class="font-bold">{{ EMAIL_KIND_LABELS[email.kind] }}</span>
+                <span class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="font-bold">{{ EMAIL_KIND_LABELS[email.kind] }}</span>
+                  <EmailStatusBadge :status="email.status" />
+                </span>
                 <span>{{ email.subject }}</span>
-                <span><EmailStatusBadge :status="email.status" /></span>
               </RouterLink>
             </li>
           </ul>
-        </section>
-
-        <section aria-labelledby="historique" class="flex flex-col gap-3">
-          <h2 id="historique" class="text-xl font-bold">Historique</h2>
-          <StateBlock v-if="!t.history.length" kind="empty" title="Rien dans l’historique" />
-          <ol v-else class="bg-surface border-trait rounded-control divide-trait divide-y border">
-            <li v-for="(h, i) in t.history" :key="i" class="p-4">
-              <p class="text-ardoise-claire">
-                {{ formatDateTime(h.at) }} · {{ ACTOR_LABELS[h.actor] }}
-              </p>
-              <p>{{ h.text }}</p>
-              <RouterLink
-                v-if="h.email_id"
-                :to="`/emails/${h.email_id}`"
-                class="text-cordeau min-h-touch inline-flex items-center font-bold underline"
-              >
-                Voir l’email
-              </RouterLink>
-            </li>
-          </ol>
-        </section>
+        </BasePanel>
       </div>
     </div>
   </div>

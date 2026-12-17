@@ -16,6 +16,13 @@ const ticks = Array.from({ length: 17 }, (_, k) => ({
   rank: k / 4,
 }))
 
+// Hors parcours, la ligne est en pointillés : la pastille à côté dit pourquoi.
+const OFF_JOURNEY_STROKE: Partial<Record<Step, string>> = {
+  info_manquante: 'stroke-chene',
+  refuse: 'stroke-crayon',
+}
+
+// Le nom de l'étape est déjà écrit à côté (pastille) : la règle le complète pour un lecteur d'écran.
 const description = computed(() => {
   if (onJourney.value) {
     return `Étape ${index.value + 1} sur ${JOURNEY_STEPS.length} : ${STEP_LABELS[props.step]}`
@@ -27,35 +34,35 @@ const description = computed(() => {
 </script>
 
 <template>
-  <figure class="w-full">
+  <figure class="@container w-full">
     <svg
-      class="h-6 w-full"
-      viewBox="0 0 100 24"
+      class="block h-5 w-full"
+      viewBox="0 0 100 20"
       preserveAspectRatio="none"
       aria-hidden="true"
       focusable="false"
     >
-      <rect :x="START" y="14" width="96" height="6" class="fill-trait" />
+      <rect :x="START" y="12" width="96" height="3" class="fill-trait" />
       <line
         v-if="!onJourney"
         :x1="START"
-        y1="17"
+        y1="13.5"
         :x2="START + 96"
-        y2="17"
-        stroke-width="6"
-        stroke-dasharray="8 5"
+        y2="13.5"
+        stroke-width="3"
+        stroke-dasharray="6 4"
         vector-effect="non-scaling-stroke"
-        :class="step === 'info_manquante' ? 'stroke-chene' : 'stroke-ardoise-claire'"
+        :class="OFF_JOURNEY_STROKE[step] ?? 'stroke-ardoise-claire'"
       />
-      <rect v-if="onJourney" :x="START" y="14" :width="fillWidth" height="6" class="fill-ardoise" />
+      <rect v-if="onJourney" :x="START" y="12" :width="fillWidth" height="3" class="fill-ardoise" />
       <line
         v-for="tick in ticks"
         :key="tick.x"
         :x1="tick.x"
         :x2="tick.x"
-        :y1="tick.major ? 2 : 8"
-        y2="14"
-        stroke-width="1.5"
+        :y1="tick.major ? 4 : 8"
+        y2="12"
+        stroke-width="1"
         vector-effect="non-scaling-stroke"
         :class="onJourney && tick.rank <= index ? 'stroke-ardoise' : 'stroke-ardoise-claire'"
       />
@@ -65,52 +72,26 @@ const description = computed(() => {
         :x1="START + index * MAJOR_GAP"
         :x2="START + index * MAJOR_GAP"
         y1="0"
-        y2="22"
-        stroke-width="5"
+        y2="16"
+        stroke-width="4"
         vector-effect="non-scaling-stroke"
         class="stroke-ardoise"
       />
-      <!-- Arrêt hors parcours : butée au milieu. -->
-      <rect
-        v-else-if="step === 'info_manquante'"
-        x="47"
-        y="0"
-        width="6"
-        height="22"
-        class="fill-chene"
-      />
-      <!-- Refus : butée en bout de règle. -->
-      <rect v-else-if="step === 'refuse'" x="93" y="0" width="6" height="22" class="fill-crayon" />
     </svg>
-    <div class="relative mt-1 hidden h-6 sm:block" aria-hidden="true">
+    <!-- Légende cachée quand elle n'a plus la place, par exemple avec un texte très agrandi. -->
+    <div class="relative hidden h-5 text-xs @xs:block" aria-hidden="true">
       <span
-        v-for="(code, i) in JOURNEY_STEPS"
-        :key="code"
-        class="absolute text-xs whitespace-nowrap"
+        v-for="(journeyStep, i) in JOURNEY_STEPS"
+        :key="journeyStep"
+        class="absolute whitespace-nowrap"
         :class="[
-          code === step ? 'text-ardoise font-bold' : 'text-ardoise-claire',
-          i === 0 ? 'left-0' : i === JOURNEY_STEPS.length - 1 ? 'right-0' : '-translate-x-1/2',
+          i === 0 ? '' : i === JOURNEY_STEPS.length - 1 ? '-translate-x-full' : '-translate-x-1/2',
+          i === index ? 'text-ardoise font-bold' : 'text-ardoise-claire',
         ]"
-        :style="
-          i === 0 || i === JOURNEY_STEPS.length - 1
-            ? undefined
-            : { left: `${START + i * MAJOR_GAP}%` }
-        "
+        :style="{ left: `${START + i * MAJOR_GAP}%` }"
+        >{{ STEP_LABELS[journeyStep] }}</span
       >
-        {{ STEP_LABELS[code] }}
-      </span>
     </div>
-    <figcaption
-      class="mt-1 text-base font-medium"
-      :class="[
-        step === 'refuse'
-          ? 'text-crayon'
-          : step === 'info_manquante' || step === 'a_clarifier'
-            ? 'text-chene'
-            : '',
-      ]"
-    >
-      {{ description }}
-    </figcaption>
+    <figcaption class="sr-only">{{ description }}</figcaption>
   </figure>
 </template>

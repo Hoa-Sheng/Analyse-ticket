@@ -15,7 +15,7 @@ test('répondre à une question chiffrée enregistre l’âge du logement', asyn
   await expect(page.getByRole('region', { name: 'Chantier' })).toContainText('25')
   expect((await getTicket(page.request, 9)).chantier.age_logement_ans.value).toBe(25)
   await page.getByRole('button', { name: 'Passer en cours' }).first().click()
-  await expect(page.getByText('En cours', { exact: true }).first()).toBeVisible()
+  await expect(page.getByText('Étape 2 sur 5 : En cours')).toBeVisible()
 })
 
 test('un montant s’écrit à la française et débloque le devis', async ({ page }) => {
