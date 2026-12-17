@@ -1,78 +1,64 @@
-"""API du copilote des Ateliers Michel.
+"""API du copilote des Ateliers Michel. Contrat : docs/api_contrat.md.
 
 Lancement (depuis la racine du dépôt) :
     python -m uvicorn app.main:app --app-dir backend --reload
 Documentation interactive : http://127.0.0.1:8000/docs
+
+Le front appelle les routes préfixées par /api. Les adresses autorisées à l'appeler depuis un
+navigateur (CORS) sont dans FRONT_ORIGINS (voir .env.example).
 """
 import logging
 from contextlib import asynccontextmanager
+from typing import Annotated
 
-from fastapi import FastAPI, HTTPException
+from fastapi import APIRouter, Depends, FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
-from app.schemas.pre_devis import DemandeChiffrage, DemandePreDevis, Question
+from app.api import erreurs
+from app.api.deps import get_graphe
+from app.api.routes import assistant, devis
 from app.services import llm
-from app.services.agent import repondre
+from app.services.assistant import Conversations
 from app.services.graph import Graphe
-from app.services.pre_devis import ExtractionInvalide, chiffrer, extraire
 
 log = logging.getLogger(__name__)
-etat: dict = {}
+ORIGINES_PAR_DEFAUT = "http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000,http://127.0.0.1:3000"
 
 
 @asynccontextmanager
 async def cycle_de_vie(app: FastAPI):
-    etat["llm"] = llm.client_from_env()
-    etat["graphe"] = Graphe.depuis_env()
+    app.state.llm = llm.client_from_env()
+    app.state.conversations = Conversations()
+    try:
+        app.state.graphe = Graphe.depuis_env()
+    except ConnectionError as error:   # l'API démarre quand même et répond 503 tant que Neo4j est absent
+        log.warning("%s", error)
+        app.state.graphe = None
     yield
-    etat["graphe"].close()
+    if app.state.graphe:
+        app.state.graphe.close()
 
 
 app = FastAPI(title="Copilote Ateliers Michel", version="0.1.0", lifespan=cycle_de_vie,
-              description="Pré-devis et questions au référentiel. Toutes les données sont fictives.")
+              description="Pré-devis et assistant du référentiel. Toutes les données sont fictives.")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[o.strip() for o in (llm.read_env().get("FRONT_ORIGINS") or ORIGINES_PAR_DEFAUT).split(",") if o.strip()],
+    allow_methods=["GET", "POST", "PATCH"],
+    allow_headers=["Content-Type"],
+    expose_headers=["Retry-After"],
+)
+erreurs.installer(app)
+
+api = APIRouter(prefix="/api")
+api.include_router(devis.router)
+api.include_router(assistant.router)
 
 
-def indisponible(error: Exception) -> HTTPException:
-    log.warning("Service indisponible : %s", error)
-    return HTTPException(503, f"Service indisponible : {error}")
-
-
-@app.get("/sante", summary="Vérifie que l'API et le graphe répondent")
-def sante() -> dict:
-    try:
-        etat["graphe"].driver.verify_connectivity()
-    except Exception as error:   # noqa: BLE001 - toute erreur de connexion rend le service indisponible
-        raise indisponible(error) from None
+@api.get("/sante", summary="Vérifie que l'API et le graphe répondent", tags=["santé"])
+def sante(graphe: Annotated[Graphe, Depends(get_graphe)]) -> dict:
+    graphe.driver.verify_connectivity()   # une panne devient 503 graphe_indisponible (erreurs.installer)
     return {"api": "ok", "graphe": "ok"}
 
 
-@app.post("/pre-devis", summary="Notes de chantier → pré-devis chiffré en brouillon")
-def creer_pre_devis(demande: DemandePreDevis) -> dict:
-    """Le LLM structure les notes ; le code trouve les produits candidats et chiffre chaque ligne.
-    La fiche renvoyée est un brouillon : Bruno choisit les produits, répond aux questions et valide."""
-    graphe = etat["graphe"]
-    try:
-        extraction = extraire(demande.notes, etat["llm"])
-    except llm.AllProvidersFailed as error:
-        raise indisponible(error) from None
-    except ExtractionInvalide as error:
-        raise HTTPException(502, str(error)) from None
-    return chiffrer(extraction, graphe.referentiel(), graphe.aujourd_hui())
-
-
-@app.post("/pre-devis/chiffrer", summary="Recalcule un pré-devis après les corrections de Bruno (sans LLM)")
-def rechiffrer(demande: DemandeChiffrage) -> dict:
-    """À appeler quand Bruno choisit un autre produit, répond à une question ou corrige l'extraction :
-    renvoyer l'`extraction` de la fiche (modifiée si besoin) avec ses `choix`."""
-    graphe = etat["graphe"]
-    return chiffrer(demande.extraction, graphe.referentiel(), graphe.aujourd_hui(),
-                    demande.choix, demande.depose_integrale, demande.sw)
-
-
-@app.post("/question", summary="Question au référentiel, réponse sourcée")
-def poser_question(demande: Question) -> dict:
-    try:
-        reponse = repondre(demande.question, etat["llm"], etat["graphe"], demande.historique)
-    except llm.AllProvidersFailed as error:
-        raise indisponible(error) from None
-    return {"reponse": reponse.texte, "fournisseur_llm": reponse.fournisseur,
-            "outils": reponse.outils, "historique": reponse.historique}
+app.include_router(api)

@@ -144,7 +144,8 @@ class Graphe:
         fournisseur = lu["fournisseur"]
         produit = lu["produit"]
         return {"produit": produit, "categorie": lu["categorie"], "fournisseur": fournisseur["nom"],
-                "sources": [f"{produit['feuille']}, ligne {produit['ligne']}", lu["source_catalogue"]],
+                "sources": [s for s in (regles.source_classeur(produit["feuille"], produit["ligne"]),
+                                        regles.source_texte(lu["source_catalogue"])) if s],
                 "fournisseur_interne": fournisseur.get("interne"), "source_catalogue": lu["source_catalogue"],
                 "evaluations_rge": lu["evaluations"],
                 "accords": accords or ("Fabrication interne : pas d'accord nécessaire." if fournisseur.get("interne")
@@ -178,7 +179,8 @@ class Graphe:
             ORDER BY r.code, p.ref
             """, statut=statut, limite=a_la_limite)
         return {"filtre": {"statut": statut, "a_la_limite": a_la_limite}, "nombre": len(lignes), "evaluations": lignes,
-                "source": "Calcul du graphe : mesure de Grille_Tarifs_Fournisseurs comparée au seuil de Regles_RGE_2026"}
+                "sources": [regles.source_texte("Calcul du graphe : mesure de Grille_Tarifs_Fournisseurs "
+                                                "comparée au seuil de Regles_RGE_2026")]}
 
     def fiche_regle(self, code: str) -> dict:
         """Une règle : seuils, taux, conditions, catégories visées et source réglementaire."""
@@ -195,7 +197,8 @@ class Graphe:
             return {"erreur": f"Règle « {code} » introuvable.", "regles_existantes": codes}
         fiche = lignes[0]
         regle = fiche["regle"]
-        return fiche | {"sources": [f"{regle['feuille']}, ligne {regle['ligne']}", fiche["source_reglementaire"]]}
+        return fiche | {"sources": [s for s in (regles.source_classeur(regle["feuille"], regle["ligne"]),
+                                                regles.source_texte(fiche["source_reglementaire"])) if s]}
 
     def accords_fournisseurs(self, expire_sous_jours: int | None = None) -> dict:
         """Accords-cadres avec leur état et les jours restants."""

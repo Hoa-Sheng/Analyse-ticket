@@ -11,16 +11,47 @@ from decimal import ROUND_HALF_UP, Decimal
 
 AGENCEMENT = "Agencement sur mesure"
 
-# Ce qu'il faut demander à Bruno quand une information manque (phase 1, §3.6).
-QUESTIONS = {
-    "age_logement_ans": "Quel est l'âge du logement, en années ?",
-    "local_professionnel": "S'agit-il d'un local professionnel ou d'un logement ?",
-    "agencement_mobilier_pur": "S'agit-il d'un agencement mobilier pur (dressing, meuble sur mesure) ?",
-    "depose_integrale": "Faut-il déposer intégralement l'ancien dormant ?",
-    "etage_sans_ascenseur": "Le chantier est-il au 2e étage ou plus, sans ascenseur ?",
-    "hyper_centre_abf": "Le chantier est-il en hyper-centre piéton ou en zone ABF ?",
-    "sw": "Quel est le facteur solaire Sw du produit (fiche technique du fournisseur) ?",
+OUI_NON = [{"label": "Oui", "value": True}, {"label": "Non", "value": False}]
+
+# Ce qu'il faut demander à Bruno quand une information manque (phase 1, §3.6), au format
+# « missing » de docs/api_contrat.md §1 : raison, question, type de saisie et choix possibles.
+MANQUES = {
+    "age_logement_ans": ("L'âge du logement n'est pas connu.", "Quel est l'âge du logement, en années ?",
+                         "nombre", []),
+    "local_professionnel": ("On ne sait pas si c'est un logement ou un local professionnel.",
+                            "S'agit-il d'un logement ou d'un local professionnel ?", "choix",
+                            [{"label": "Logement (habitation)", "value": False},
+                             {"label": "Local professionnel", "value": True}]),
+    "agencement_mobilier_pur": ("On ne sait pas s'il s'agit d'un agencement mobilier pur.",
+                                "S'agit-il d'un agencement mobilier pur (dressing, meuble sur mesure) ?", "choix", OUI_NON),
+    "depose_integrale": ("La majoration de dépose dépend de cette information.",
+                         "Faut-il déposer intégralement l'ancien dormant ?", "choix", OUI_NON),
+    "etage_sans_ascenseur": ("La majoration d'accès dépend de cette information.",
+                             "Le chantier est-il au 2e étage ou plus, sans ascenseur ?", "choix", OUI_NON),
+    "hyper_centre_abf": ("La majoration hyper-centre / ABF dépend de cette information.",
+                         "Le chantier est-il en hyper-centre piéton ou en zone ABF ?", "choix", OUI_NON),
+    "client": ("Le nom du client n'est pas dans les notes.", "Quel est le nom du client ?", "texte", []),
+    "quantite": ("La quantité n'est pas précisée dans les notes ; 1 est retenu en attendant.",
+                 "Combien d'ouvrages identiques faut-il prévoir ?", "nombre", []),
+    "sw": ("Le facteur solaire Sw du produit n'est pas dans le catalogue ; la TVA à 5,5 % en dépend.",
+           "Quel est le facteur solaire Sw du produit (fiche technique du fournisseur) ?", "nombre", []),
 }
+
+
+def manque(information: str) -> dict:
+    raison, question, saisie, choix = MANQUES.get(information, (f"{information} n'est pas connu.", information,
+                                                                "texte", []))
+    return {"information": information, "reason": raison, "question": question, "input": saisie, "choices": choix}
+
+
+def source_classeur(feuille: str | None, ligne: int | None) -> dict:
+    """Source au format du contrat d'API (§6) : libellé, feuille et ligne du classeur."""
+    return {"label": f"{feuille}, ligne {ligne}", "sheet": feuille, "row": ligne}
+
+
+def source_texte(texte: str | None) -> dict | None:
+    return {"label": texte, "sheet": None, "row": None} if texte else None
+
 
 def dec(valeur) -> Decimal:
     return Decimal(str(valeur))
@@ -73,7 +104,7 @@ def evaluer_conditions(conditions: list[dict], contexte: dict, logique: str) -> 
 def manquants(details: list[dict], sw_manquant: bool = False) -> list[dict]:
     attributs = list(dict.fromkeys(d["attribut"] for d in details if d["resultat"] == "inconnu"))
     attributs += ["sw"] if sw_manquant else []
-    return [{"information": a, "question": QUESTIONS.get(a, a)} for a in attributs]
+    return [manque(a) for a in attributs]
 
 
 def statut_mesure(evaluation: dict | None, regle: dict, sw: float | None) -> str | None:
@@ -117,11 +148,14 @@ def evaluer_tva(produit: dict, categorie: str, regles: list[dict], evaluations: 
         if valeur is True:
             return {"produit": produit["ref"], "statut": "determine", "taux_tva_pct": regle["taux_tva_pct"],
                     "regle": regle["code"], "mention_obligatoire": regle.get("mention_obligatoire"),
-                    "sources": [f"{regle.get('feuille')}, ligne {regle.get('ligne')}", item.get("source")],
+                    "sources": [s for s in (source_classeur(regle.get("feuille"), regle.get("ligne")),
+                                            source_texte(item.get("source"))) if s],
                     "etapes": etapes}
         if valeur is None:
             return {"produit": produit["ref"], "statut": "inconnu", "taux_tva_pct": None, "regle": regle["code"],
                     "a_demander": manquants(details, sw_manquant),
+                    "sources": [s for s in (source_classeur(regle.get("feuille"), regle.get("ligne")),
+                                            source_texte(item.get("source"))) if s],
                     "consigne": "Aucun taux ne doit être donné : demander ces informations à Bruno.",
                     "etapes": etapes}
     return {"produit": produit["ref"], "statut": "aucune_regle", "taux_tva_pct": None,
@@ -181,7 +215,7 @@ def etat_accord(accord: dict, aujourd_hui: date) -> dict:
                 "jours_restants": jours, "remise_pct": accord["remise_pct"],
                 "expire_sous_30_jours": etat == "actif" and jours <= 30,
                 "donnees_demo": accord["donnees_demo"],
-                "source_classeur": {"feuille": accord.get("feuille"), "ligne": accord.get("ligne")}}
+                "sources": [source_classeur(accord.get("feuille"), accord.get("ligne"))]}
     if etat != "actif":
         resultat["consigne"] = "Accord non applicable : aucune remise, signaler « hors accord »."
     elif accord.get("remise_incluse_prix_achat") is None:

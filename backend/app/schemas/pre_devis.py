@@ -1,19 +1,20 @@
-"""Schémas du pré-devis : extraction des notes de chantier et requêtes de l'API.
+"""Schémas du pré-devis (docs/api_contrat.md, section Pré-devis).
 
+L'extraction a des champs en anglais, comme tout le contrat. Le LLM peut répondre avec les
+noms français de son prompt (prompts/extraction_notes.md) : les alias acceptent les deux.
 Le même schéma valide la sortie du LLM et ce que renvoie le front quand Bruno corrige
-l'extraction : une valeur invalide est ramenée à « inconnu » plutôt que de tout faire échouer.
+l'extraction : une valeur illisible devient « inconnue » (null) plutôt que de tout faire échouer.
 """
 from typing import Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import AliasChoices, BaseModel, Field, field_validator
 
 TypeOuvrage = Literal["fenetre", "porte_fenetre", "baie", "porte_entree", "volet_roulant",
                       "volet_battant", "agencement", "autre"]
 
 
-class Souple(BaseModel):
-    """Ignore les champs inconnus et remplace les valeurs illisibles par None."""
-    model_config = {"extra": "ignore"}
+def alias(*noms: str) -> AliasChoices:
+    return AliasChoices(*noms)
 
 
 def nombre_ou_none(valeur):
@@ -30,6 +31,15 @@ def booleen_ou_none(valeur):
         return valeur
     return {"true": True, "vrai": True, "oui": True, "false": False, "faux": False, "non": False}.get(
         str(valeur).strip().lower())
+
+
+def liste_de_textes(valeur) -> list[str]:
+    return [str(x) for x in valeur] if isinstance(valeur, list) else ([str(valeur)] if valeur else [])
+
+
+class Souple(BaseModel):
+    """Ignore les champs inconnus ; les noms anglais et leurs alias français sont acceptés."""
+    model_config = {"extra": "ignore", "populate_by_name": True}
 
 
 class Chantier(Souple):
@@ -57,37 +67,38 @@ class Chantier(Souple):
         return booleen_ou_none(v)
 
 
-class Ouvrage(Souple):
+class Item(Souple):
+    """Un ouvrage relevé dans les notes."""
     description: str = ""
-    piece: str | None = None
+    room: str | None = Field(default=None, validation_alias=alias("room", "piece"))
     type: TypeOuvrage = "autre"
-    materiau: Literal["alu", "pvc", "bois"] | None = None
-    quantite: float | None = None
-    largeur_cm: float | None = None
-    hauteur_cm: float | None = None
-    vantaux: int | None = None
+    material: Literal["alu", "pvc", "bois"] | None = Field(default=None, validation_alias=alias("material", "materiau"))
+    quantity: float | None = Field(default=None, validation_alias=alias("quantity", "quantite"))
+    width_cm: float | None = Field(default=None, validation_alias=alias("width_cm", "largeur_cm"))
+    height_cm: float | None = Field(default=None, validation_alias=alias("height_cm", "hauteur_cm"))
+    leaves: int | None = Field(default=None, validation_alias=alias("leaves", "vantaux"))
     motorisation: Literal["electrique", "solaire", "manuelle"] | None = None
     depose_integrale: bool | None = None
-    precisions: list[str] = Field(default_factory=list)
+    details: list[str] = Field(default_factory=list, validation_alias=alias("details", "precisions"))
 
     @field_validator("type", mode="before")
     @classmethod
     def _type(cls, v):
         return v if v in TypeOuvrage.__args__ else "autre"
 
-    @field_validator("materiau", "motorisation", mode="before")
+    @field_validator("material", "motorisation", mode="before")
     @classmethod
     def _choix(cls, v):
         v = str(v).strip().lower() if v not in (None, "") else None
         return v if v in ("alu", "pvc", "bois", "electrique", "solaire", "manuelle") else None
 
-    @field_validator("quantite", "largeur_cm", "hauteur_cm", mode="before")
+    @field_validator("quantity", "width_cm", "height_cm", mode="before")
     @classmethod
     def _nombre(cls, v):
         n = nombre_ou_none(v)
         return n if n and n > 0 else None
 
-    @field_validator("vantaux", mode="before")
+    @field_validator("leaves", mode="before")
     @classmethod
     def _vantaux(cls, v):
         n = nombre_ou_none(v)
@@ -98,23 +109,23 @@ class Ouvrage(Souple):
     def _depose(cls, v):
         return booleen_ou_none(v)
 
-    @field_validator("precisions", mode="before")
+    @field_validator("details", mode="before")
     @classmethod
-    def _liste(cls, v):
-        return [str(x) for x in v] if isinstance(v, list) else ([str(v)] if v else [])
+    def _details(cls, v):
+        return liste_de_textes(v)
 
 
 class Extraction(Souple):
     client: str | None = None
     chantier: Chantier = Field(default_factory=Chantier)
-    ouvrages: list[Ouvrage] = Field(default_factory=list)
-    points_a_clarifier: list[str] = Field(default_factory=list)
-    infos_hors_devis: list[str] = Field(default_factory=list)
+    items: list[Item] = Field(default_factory=list, validation_alias=alias("items", "ouvrages"))
+    to_clarify: list[str] = Field(default_factory=list, validation_alias=alias("to_clarify", "points_a_clarifier"))
+    off_quote: list[str] = Field(default_factory=list, validation_alias=alias("off_quote", "infos_hors_devis"))
 
-    @field_validator("points_a_clarifier", "infos_hors_devis", mode="before")
+    @field_validator("to_clarify", "off_quote", mode="before")
     @classmethod
-    def _liste(cls, v):
-        return [str(x) for x in v] if isinstance(v, list) else ([str(v)] if v else [])
+    def _listes(cls, v):
+        return liste_de_textes(v)
 
 
 # ---------- Requêtes de l'API ----------
@@ -123,17 +134,9 @@ class DemandePreDevis(BaseModel):
     notes: str = Field(min_length=1, max_length=10_000, description="Notes de chantier collées ou dictées")
 
 
-class DemandeChiffrage(BaseModel):
-    """Recalcul sans LLM, après une correction de Bruno."""
+class DemandeRecalcul(BaseModel):
+    """Recalcul sans LLM, après une correction de Bruno. Les lignes sont désignées par leur `rank` (1, 2, ...)."""
     extraction: Extraction
-    choix: dict[int, str] = Field(default_factory=dict,
-                                  description="Produit choisi par ouvrage : {indice de l'ouvrage: référence}")
-    depose_integrale: dict[int, bool] = Field(default_factory=dict,
-                                              description="Réponse de Bruno sur la dépose, par ouvrage")
-    sw: dict[str, float] = Field(default_factory=dict,
-                                 description="Facteur solaire Sw donné par Bruno, par référence de produit")
-
-
-class Question(BaseModel):
-    question: str = Field(min_length=1, max_length=2_000)
-    historique: list[dict] = Field(default_factory=list, description="Messages renvoyés par la réponse précédente")
+    choices: dict[int, str] = Field(default_factory=dict, description="Produit choisi par ligne : {rank: product_ref}")
+    depose_integrale: dict[int, bool] = Field(default_factory=dict, description="Réponse sur la dépose : {rank: bool}")
+    sw: dict[str, float] = Field(default_factory=dict, description="Facteur solaire donné par Bruno : {product_ref: Sw}")
