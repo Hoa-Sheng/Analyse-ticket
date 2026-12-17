@@ -258,7 +258,7 @@ Exemples :
 | AGENC-DRESSING-10 | 20 % | `agencement_mobilier_pur` vrai, quel que soit l'âge |
 | PVC-FEN-CONF-04, local professionnel de 10 ans | 20 % | Priorité 1 vraie (`local_professionnel`). RGE-FEN-01 et TVA-RENO-STD-05 sont fausses de toute façon (`usage_habitation` faux) |
 
-**Majorations de pose** (chaque règle MAJ est examinée seule) : condition vraie, ajouter son pourcentage ; fausse, 0 % ; inconnue, demander à Bruno. Cumul : voir Q7. Portée de MAJ-CHNT-DEPOSE-07 et condition « accès difficile » de MAJ-CHNT-ACCES-08 : voir Q15 et Q16.
+**Majorations de pose** (chaque règle MAJ est examinée seule) : condition vraie, ajouter son pourcentage ; fausse, 0 % ; inconnue, demander à Bruno. Cumul : les pourcentages s'additionnent (Q7 tranchée). Portée de MAJ-CHNT-DEPOSE-07 et condition « accès difficile » de MAJ-CHNT-ACCES-08 : voir Q15 et Q16.
 
 **Accords fournisseurs** : accord actif et non expiré, voir §3.4. Sinon, aucune remise et alerte « hors accord ». Pas d'alerte si `Fournisseur.interne` est vrai.
 
@@ -323,7 +323,7 @@ Les valeurs de chantier (âge du logement, étage, etc.) sont des paramètres do
 | Q4 | La condition « logement de plus de 2 ans » s'applique-t-elle aux volets (RGE-VOLET-04) ? |
 | Q5 | L'ordre du §3.6 (20 %, puis 5,5 %, puis 10 %) est-il le bon, surtout pour les volets et les locaux professionnels ? |
 | Q6 | La remise (`remise_pct`) est-elle déjà incluse dans `prix_achat_ht` ? (`remise_incluse_prix_achat`) |
-| Q7 | Comment se cumulent les majorations de pose MAJ-07, 08 et 09 ? |
+| Q7 | Comment se cumulent les majorations de pose MAJ-07, 08 et 09 ? **Tranchée** : elles s'additionnent (journal, 2026-12-17). |
 | Q8 | VR-SOLAIRE-BUB-08 (ΔR = 0,22, seuil strict) : faut-il le marquer `a_la_limite` ? |
 | Q9 | Où trouver l'année de construction des logements ? Ni le suivi ni les PDF ne la donnent, et la TVA réduite en dépend. |
 | Q10 | Les 7 correspondances ouvrage → produit (§2.2) sont-elles bonnes ? Quel tarif fait foi ? |
@@ -379,6 +379,7 @@ Les valeurs de chantier (âge du logement, étage, etc.) sont des paramètres do
 | `logement_plus_2_ans` : `>` ou `>=` à valider | `>=` 2 ans | Décision de Hoa, 2026-12-16 |
 | 7 conditions, 10 `EXIGE`, 67 nœuds, 119 arêtes | Condition `usage_habitation` (`local_professionnel` = faux), exigée par les 4 règles RGE et TVA-RENO-STD-05 : 8 conditions, 15 `EXIGE`, 68 nœuds, 124 arêtes. Hypothèse H15. | Décision de Noah, 2026-12-16 |
 | Inconnu : aucun taux, demander à Bruno | Phase 1 inchangée. Phase 2 prévue : proposer les couples [condition, règle] possibles (`docs/axe_amelioration.md` §2) | Décision de Noah, 2026-12-16 |
+| Q7 : cumul des majorations non défini, deux options présentées à Bruno | Addition des pourcentages (dépose +25 % et étage +15 % = +40 %) | Décision de Noah, 2026-12-17 |
 | Majorations : seul le cumul en question (Q7) | Ajout de Q15 (dépose intégrale et agencements) et Q16 (« accès difficile ») | Décision de Noah, 2026-12-16 |
 | Source : `data/2-Referentiels-Ateliers-Michel.xlsx` | `data/input_data/2-Referentiels-Ateliers-Michel.xlsx` | Correction du chemin |
 | `ontologie.md` (v0.2) et `ontologie_v2.md` côte à côte | Un seul fichier `ontologie.md` (la v2) ; §0, §8 et §9 repris de la v0.2 ; §7 ajouté pour la séparation graphe / SQL | Décision de Noah, 2026-12-16 |
