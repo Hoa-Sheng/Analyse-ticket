@@ -5,6 +5,7 @@ noms français de son prompt (prompts/extraction_notes.md) : les alias acceptent
 Le même schéma valide la sortie du LLM et ce que renvoie le front quand Bruno corrige
 l'extraction : une valeur illisible devient « inconnue » (null) plutôt que de tout faire échouer.
 """
+import uuid
 from typing import Literal
 
 from pydantic import AliasChoices, BaseModel, Field, field_validator
@@ -67,8 +68,18 @@ class Chantier(Souple):
         return booleen_ou_none(v)
 
 
+def nouvel_id() -> str:
+    return uuid.uuid4().hex[:8]
+
+
 class Item(Souple):
-    """Un ouvrage relevé dans les notes."""
+    """Un ouvrage relevé dans les notes.
+
+    `id` est attribué par le serveur après l'extraction (le LLM n'en donne pas) et renvoyé tel quel
+    par le front : les réponses de Bruno (choix du produit, dépose) restent attachées au bon ouvrage
+    même si des lignes sont supprimées ou réordonnées.
+    """
+    id: str = Field(default_factory=nouvel_id)
     description: str = ""
     room: str | None = Field(default=None, validation_alias=alias("room", "piece"))
     type: TypeOuvrage = "autre"
@@ -80,6 +91,16 @@ class Item(Souple):
     motorisation: Literal["electrique", "solaire", "manuelle"] | None = None
     depose_integrale: bool | None = None
     details: list[str] = Field(default_factory=list, validation_alias=alias("details", "precisions"))
+    # Conditions propres à cet ouvrage, qui remplacent celles du chantier (null = celles du chantier).
+    # Ex. immeuble mixte : les fenêtres des logements en habitation, la vitrine du commerce en local
+    # professionnel. Chaque ligne a ainsi sa propre TVA ; les totaux sont ventilés par taux.
+    chantier_override: Chantier = Field(default_factory=Chantier,
+                                        validation_alias=alias("chantier_override", "chantier_ligne"))
+
+    @field_validator("id", mode="before")
+    @classmethod
+    def _id(cls, v):
+        return str(v).strip() if v not in (None, "") and str(v).strip() else nouvel_id()
 
     @field_validator("type", mode="before")
     @classmethod
@@ -114,6 +135,11 @@ class Item(Souple):
     def _details(cls, v):
         return liste_de_textes(v)
 
+    @field_validator("chantier_override", mode="before")
+    @classmethod
+    def _override(cls, v):
+        return v if isinstance(v, (dict, Chantier)) else {}
+
 
 class Extraction(Souple):
     client: str | None = None
@@ -135,8 +161,8 @@ class DemandePreDevis(BaseModel):
 
 
 class DemandeRecalcul(BaseModel):
-    """Recalcul sans LLM, après une correction de Bruno. Les lignes sont désignées par leur `rank` (1, 2, ...)."""
+    """Recalcul sans LLM, après une correction de Bruno. Les lignes sont désignées par leur `id`."""
     extraction: Extraction
-    choices: dict[int, str] = Field(default_factory=dict, description="Produit choisi par ligne : {rank: product_ref}")
-    depose_integrale: dict[int, bool] = Field(default_factory=dict, description="Réponse sur la dépose : {rank: bool}")
+    choices: dict[str, str] = Field(default_factory=dict, description="Produit choisi par ligne : {id: product_ref}")
+    depose_integrale: dict[str, bool] = Field(default_factory=dict, description="Réponse sur la dépose : {id: bool}")
     sw: dict[str, float] = Field(default_factory=dict, description="Facteur solaire donné par Bruno : {product_ref: Sw}")

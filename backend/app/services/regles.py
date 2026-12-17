@@ -163,7 +163,11 @@ def evaluer_tva(produit: dict, categorie: str, regles: list[dict], evaluations: 
 
 
 def evaluer_majorations(produit: dict, regles: list[dict], chantier: dict, categorie: str) -> dict:
-    """Temps de pose avec les majorations de chantier, chacune examinée seule (§3.6)."""
+    """Temps de pose avec les majorations de chantier, chacune examinée seule (§3.6).
+
+    Plusieurs majorations vraies s'additionnent (Q7, décision de Noah du 2026-12-17) :
+    dépose +25 % et étage +15 % donnent +40 %.
+    """
     contexte = contexte_chantier(chantier, categorie)
     base = produit["temps_pose_h"]
     taux = produit["taux_horaire_pose_ht"]
@@ -183,23 +187,10 @@ def evaluer_majorations(produit: dict, regles: list[dict], chantier: dict, categ
     if inconnues:
         return resultat | {"statut": "inconnu", "a_demander": manquants(inconnues),
                            "consigne": "Ne pas donner de temps total : demander ces informations à Bruno."}
-    if len(vraies) <= 1:
-        pct = vraies[0]["majoration_pct"] if vraies else 0
-        temps = dec(base) * (1 + dec(pct) / 100)
-        return resultat | {"statut": "determine", "temps_pose_total_h": arrondi(temps),
-                           "main_oeuvre_pose_ht": arrondi(temps * dec(taux))}
-    somme = sum(l["majoration_pct"] for l in vraies)
-    produit_pcts = 1.0
-    for l in vraies:
-        produit_pcts *= 1 + l["majoration_pct"] / 100
-    return resultat | {
-        "statut": "a_valider",
-        "consigne": "Plusieurs majorations s'appliquent et leur cumul n'est pas défini (Q7) : "
-                    "présenter les deux options et écrire « À VALIDER PAR BRUNO ».",
-        "option_addition": {"majoration_pct": somme, "temps_pose_total_h": arrondi(dec(base) * (1 + dec(somme) / 100))},
-        "option_multiplication": {"majoration_pct": arrondi((produit_pcts - 1) * 100),
-                                  "temps_pose_total_h": arrondi(base * produit_pcts)},
-    }
+    pct = sum((dec(l["majoration_pct"]) for l in vraies), dec(0))
+    temps = dec(base) * (1 + pct / 100)
+    return resultat | {"statut": "determine", "majoration_totale_pct": float(pct),
+                       "temps_pose_total_h": arrondi(temps), "main_oeuvre_pose_ht": arrondi(temps * dec(taux))}
 
 
 def etat_accord(accord: dict, aujourd_hui: date) -> dict:

@@ -37,8 +37,8 @@ class Graphe:
 
         env = read_env() if env is None else env
         if not env.get("NEO4J_URI") or not env.get("NEO4J_PASSWORD"):
-            raise ValueError("NEO4J_URI et NEO4J_PASSWORD sont nécessaires (voir .env.example)")
-        from neo4j.exceptions import ServiceUnavailable
+            raise ConnectionError("NEO4J_URI et NEO4J_PASSWORD sont nécessaires dans .env (voir .env.example)")
+        from neo4j.exceptions import AuthError, ServiceUnavailable
 
         # Notifications coupées : « propriété sw inexistante » est normal (Sw vide pour les 14 produits).
         driver = GraphDatabase.driver(env["NEO4J_URI"], auth=(env.get("NEO4J_USER") or "neo4j", env["NEO4J_PASSWORD"]),
@@ -48,6 +48,9 @@ class Graphe:
         except ServiceUnavailable:
             driver.close()
             raise ConnectionError(f"Neo4j injoignable à {env['NEO4J_URI']} : l'instance est-elle démarrée ?") from None
+        except AuthError:
+            driver.close()
+            raise ConnectionError("Neo4j refuse les identifiants : vérifier NEO4J_USER et NEO4J_PASSWORD dans .env") from None
         return cls(driver, env.get("NEO4J_DATABASE") or None)
 
     def close(self) -> None:

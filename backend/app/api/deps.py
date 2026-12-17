@@ -1,12 +1,14 @@
 """Dépendances partagées par les routes : client LLM et graphe, créés une fois au démarrage."""
 from fastapi import Request
 
-from app.api.erreurs import GrapheIndisponible
+from app.api.erreurs import GrapheIndisponible, erreur
 from app.services import llm
 from app.services.graph import Graphe
 
 
 def get_llm(request: Request) -> llm.LLMClient:
+    if request.app.state.llm is None:
+        raise erreur(503, "llm_indisponible", "Le LLM n'est pas configuré sur le serveur (LLM_PROVIDERS dans .env).")
     return request.app.state.llm
 
 

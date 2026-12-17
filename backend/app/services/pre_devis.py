@@ -6,6 +6,10 @@
                  et ses conditions. Bruno choisit (par défaut : le premier) ; les totaux suivent ses choix.
 
 Prix HT d'une ligne = (prix de vente base HT + temps de pose majoré × taux horaire) × quantité.
+Arrondis : tout est calculé en décimal exact et le montant HT de chaque ligne est arrondi une seule
+fois au centime. Le total HT est la somme des lignes arrondies (il correspond donc à ce qui est
+affiché), et la TVA est calculée une fois par taux, sur le total HT de ce taux. À revérifier
+avec Bruno et son comptable : docs/axe_amelioration.md §6.
 Tant qu'une information manque (TVA, majoration), la ligne n'a pas de montant et la question
 est posée à Bruno : aucun montant n'est deviné. La fiche reste un brouillon jusqu'à sa validation.
 
@@ -21,7 +25,7 @@ from pathlib import Path
 if __package__ in (None, ""):   # lancé comme script : rendre le paquet « app » importable
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from app.schemas.pre_devis import Extraction, Item
+from app.schemas.pre_devis import Chantier, Extraction, Item, nouvel_id
 from app.services import llm, regles
 from app.services.graph import Graphe, normaliser
 from app.services.regles import arrondi, dec
@@ -200,10 +204,15 @@ def chiffrer_candidat(item: Item, produit_lu: dict, ref_data: dict, contexte: di
                              {e["regle"]: e for e in produit_lu["evaluations"]}, chantier, sw)
     pose = regles.evaluer_majorations(produit, regles_categorie, chantier, categorie)
     quantite = item.quantity or 1
-    produits_ht = arrondi(dec(produit["prix_vente_base_ht"]) * dec(quantite))
-    pose_ht = arrondi(dec(pose["main_oeuvre_pose_ht"]) * dec(quantite)) if pose["statut"] == "determine" else None
-    total_ht = arrondi(dec(produits_ht) + dec(pose_ht)) if pose_ht is not None else None
+    produits_exact = dec(produit["prix_vente_base_ht"]) * dec(quantite)
+    produits_ht = arrondi(produits_exact)
+    total_ht = pose_ht = None
+    if pose["statut"] == "determine":   # temps majoré exact × taux × quantité, sans arrondi intermédiaire
+        temps_exact = dec(pose["temps_pose_base_h"]) * (1 + dec(pose["majoration_totale_pct"]) / 100)
+        total_ht = arrondi(produits_exact + temps_exact * dec(produit["taux_horaire_pose_ht"]) * dec(quantite))
+        pose_ht = arrondi(dec(total_ht) - dec(produits_ht))   # pour que produits + pose = montant affiché
     taux = tva["taux_tva_pct"] if tva["statut"] == "determine" else None
+    # TVA de la ligne seule : indicative, pour comparer les candidats. Le total la recalcule par taux.
     montant_tva = arrondi(dec(total_ht) * dec(taux) / 100) if total_ht is not None and taux is not None else None
     score, atouts, ecarts = classer(item, produit_lu)
     return {
@@ -219,9 +228,8 @@ def chiffrer_candidat(item: Item, produit_lu: dict, ref_data: dict, contexte: di
         },
         "tva": {"status": tva["statut"], "rule_code": tva.get("regle") if tva["statut"] == "determine" else None,
                 "mention": tva.get("mention_obligatoire"), "note": tva.get("consigne"), "sources": tva.get("sources") or []},
-        "labour": {"status": pose["statut"], "base_hours": pose["temps_pose_base_h"], "note": pose.get("consigne"),
-                   "option_addition": pose.get("option_addition"),
-                   "option_multiplication": pose.get("option_multiplication")},
+        "labour": {"status": pose["statut"], "base_hours": pose["temps_pose_base_h"],
+                   "surcharge_pct": pose.get("majoration_totale_pct"), "note": pose.get("consigne")},
         "missing": tva.get("a_demander", []) + pose.get("a_demander", []),
         "sources": [s for s in (regles.source_classeur(produit["feuille"], produit["ligne"]),
                                 regles.source_texte(produit_lu["source_catalogue"])) if s] + (tva.get("sources") or []),
@@ -246,23 +254,37 @@ def marquer_avantages(candidats: list[dict]) -> None:
 
 # ---------- 3. Fiche complète ----------
 
-def chiffrer(extraction: Extraction, ref_data: dict, aujourd_hui: date, choix: dict[int, str] | None = None,
-             depose_integrale: dict[int, bool] | None = None, sw: dict[str, float] | None = None) -> dict:
+def contexte_de(chantier: Chantier, aujourd_hui: date) -> tuple[dict, str | None]:
+    """Informations connues du chantier, avec l'âge calculé depuis l'année de construction."""
+    contexte = {k: v for k, v in chantier.model_dump().items() if k != "annee_construction" and v is not None}
+    if chantier.age_logement_ans is not None:
+        return contexte, f"{chantier.age_logement_ans:g} ans (donné par Bruno)"
+    if chantier.annee_construction:
+        contexte["age_logement_ans"] = aujourd_hui.year - chantier.annee_construction
+        return contexte, f"construit en {chantier.annee_construction}"
+    return contexte, None
+
+
+def conditions_ligne(chantier: Chantier, override: Chantier) -> Chantier:
+    """Conditions d'un ouvrage : celles du chantier, remplacées par celles propres à l'ouvrage."""
+    propres = {k: v for k, v in override.model_dump().items() if v is not None}
+    if "annee_construction" in propres and "age_logement_ans" not in propres:
+        propres["age_logement_ans"] = None   # une autre année de construction remplace l'âge du chantier
+    return chantier.model_copy(update=propres)
+
+
+def chiffrer(extraction: Extraction, ref_data: dict, aujourd_hui: date, choix: dict[str, str] | None = None,
+             depose_integrale: dict[str, bool] | None = None, sw: dict[str, float] | None = None) -> dict:
     """Fiche de pré-devis complète, sans LLM.
 
-    choix : produit retenu par Bruno, par rang de ligne (1, 2, ...). depose_integrale : ses réponses
-    par rang. sw : facteurs solaires qu'il a donnés, par référence de produit.
+    choix : produit retenu par Bruno, par id d'ouvrage. depose_integrale : ses réponses par id
+    d'ouvrage. sw : facteurs solaires qu'il a donnés, par référence de produit.
     """
     choix, depose_integrale, sw = choix or {}, depose_integrale or {}, sw or {}
     chantier = extraction.chantier
-    contexte = {k: v for k, v in chantier.model_dump().items() if k != "annee_construction" and v is not None}
+    contexte, brut_age = contexte_de(chantier, aujourd_hui)
     notes, alertes = [], []
-    brut_age = None
-    if chantier.age_logement_ans is not None:
-        brut_age = f"{chantier.age_logement_ans:g} ans (donné par Bruno)"
-    elif chantier.annee_construction:
-        contexte["age_logement_ans"] = aujourd_hui.year - chantier.annee_construction
-        brut_age = f"construit en {chantier.annee_construction}"
+    if chantier.age_logement_ans is None and chantier.annee_construction:
         notes.append(f"Âge du logement : {aujourd_hui.year} − {chantier.annee_construction} = "
                      f"{contexte['age_logement_ans']} ans (à la date du jour, voir Q12)")
     libelles = {}
@@ -270,20 +292,26 @@ def chiffrer(extraction: Extraction, ref_data: dict, aujourd_hui: date, choix: d
         for r in regles_cat:
             libelles |= {c["code"]: c["libelle"] for c in r["conditions"]}
 
-    lignes, manques = [], {}
+    lignes, manques, vus = [], {}, set()
     for rang, item in enumerate(extraction.items, start=1):
-        if rang in depose_integrale:
-            item = item.model_copy(update={"depose_integrale": depose_integrale[rang]})
+        if item.id in vus:   # ligne dupliquée par le front : nouvel id, sans reprendre les réponses de l'autre
+            item = item.model_copy(update={"id": nouvel_id()})
+        vus.add(item.id)
+        cle_ligne = item.id
+        if cle_ligne in depose_integrale:
+            item = item.model_copy(update={"depose_integrale": depose_integrale[cle_ligne]})
+        contexte_ligne, _ = contexte_de(conditions_ligne(chantier, item.chantier_override), aujourd_hui)
         categories = CATEGORIES_PAR_TYPE[item.type]
-        candidats = [chiffrer_candidat(item, p, ref_data, contexte, aujourd_hui, libelles, sw.get(p["produit"]["ref"]))
+        candidats = [chiffrer_candidat(item, p, ref_data, contexte_ligne, aujourd_hui, libelles,
+                                       sw.get(p["produit"]["ref"]))
                      for p in ref_data["produits"] if p["categorie"] in categories]
         candidats.sort(key=lambda c: (-c["score"], c["pricing"]["amount_ht"] or c["pricing"]["products_ht"]))
         marquer_avantages(candidats)
         refs = [c["product_ref"] for c in candidats]
-        if rang in choix and choix[rang] not in refs:
+        if cle_ligne in choix and choix[cle_ligne] not in refs:
             alertes.append(alerte("attention", "choix_ignore",
-                                  f"Ligne {rang} : « {choix[rang]} » n'est pas un candidat, choix ignoré."))
-        retenu = choix.get(rang) if choix.get(rang) in refs else (refs[0] if refs else None)
+                                  f"Ligne {rang} : « {choix[cle_ligne]} » n'est pas un candidat, choix ignoré."))
+        retenu = choix.get(cle_ligne) if choix.get(cle_ligne) in refs else (refs[0] if refs else None)
         candidat = next((c for c in candidats if c["product_ref"] == retenu), None)
         if not candidats:
             alertes.append(alerte("bloquant", "aucun_produit",
@@ -294,13 +322,16 @@ def chiffrer(extraction: Extraction, ref_data: dict, aujourd_hui: date, choix: d
                                   f"Ligne {rang} ({item.description}) : quantité non précisée, 1 retenu."))
         for m in (candidat or {}).get("missing", []):
             # La dépose se répond par ligne, le Sw par produit, le reste pour tout le chantier.
-            cle = m["information"] + {"depose_integrale": f"#{rang}", "sw": f"#{retenu}"}.get(m["information"], "")
-            manques.setdefault(cle, m | {"lines": [], "product_ref": retenu if m["information"] == "sw" else None})
-            manques[cle]["lines"].append(rang)
+            cle = m["information"] + {"depose_integrale": f"#{cle_ligne}", "sw": f"#{retenu}"}.get(m["information"], "")
+            portee = {"depose_integrale": "line", "sw": "product"}.get(m["information"], "chantier")
+            manques.setdefault(cle, m | {"scope": portee, "lines": [],
+                                         "product_ref": retenu if m["information"] == "sw" else None})
+            manques[cle]["lines"].append(cle_ligne)
         lignes.append({
-            "rank": rang, "label": item.description, "room": item.room, "type": item.type,
+            "id": cle_ligne, "rank": rang, "label": item.description, "room": item.room, "type": item.type,
+            "chantier_override": {k: v for k, v in item.chantier_override.model_dump().items() if v is not None},
             "quantity": connu(item.quantity, "quantite"),
-            "selected_ref": retenu, "selected_by": "bruno" if retenu and choix.get(rang) == retenu else "proposition",
+            "selected_ref": retenu, "selected_by": "bruno" if retenu and choix.get(cle_ligne) == retenu else "proposition",
             "amount_ht": candidat["pricing"]["amount_ht"] if candidat else None,
             "candidates": candidats,
         })
@@ -308,12 +339,13 @@ def chiffrer(extraction: Extraction, ref_data: dict, aujourd_hui: date, choix: d
     retenus = [next(c for c in l["candidates"] if c["product_ref"] == l["selected_ref"]) for l in lignes if l["selected_ref"]]
     complet = bool(retenus) and len(retenus) == len(lignes) and all(c["pricing"]["complete"] for c in retenus)
     somme = lambda valeurs: arrondi(sum((dec(v) for v in valeurs), dec(0)))
-    par_taux: dict[float, list[float]] = {}
+    ht_par_taux: dict[float, list[float]] = {}
     for c in retenus:
-        if c["pricing"]["tva_amount"] is not None:
-            par_taux.setdefault(c["pricing"]["tva_pct"], []).append(c["pricing"]["tva_amount"])
+        if c["pricing"]["complete"]:
+            ht_par_taux.setdefault(c["pricing"]["tva_pct"], []).append(c["pricing"]["amount_ht"])
     total_ht = somme(c["pricing"]["amount_ht"] or 0 for c in retenus)
-    tva_par_taux = [{"rate_pct": t, "amount": somme(m)} for t, m in sorted(par_taux.items())]
+    tva_par_taux = [{"rate_pct": t, "base_ht": somme(ht), "amount": arrondi(sum(map(dec, ht), dec(0)) * dec(t) / 100)}
+                    for t, ht in sorted(ht_par_taux.items())]
     total_tva = somme(t["amount"] for t in tva_par_taux)
     return {
         "status": "brouillon", "validated": False,
@@ -339,7 +371,10 @@ def chiffrer(extraction: Extraction, ref_data: dict, aujourd_hui: date, choix: d
         },
         "missing": list(manques.values()),
         "to_clarify": extraction.to_clarify, "off_quote": extraction.off_quote,
-        "alerts": alertes, "extraction": extraction.model_dump(),
+        "alerts": alertes,
+        # Extraction à renvoyer à /recalcul, avec l'id définitif de chaque ouvrage.
+        "extraction": extraction.model_copy(update={"items": [it.model_copy(update={"id": l["id"]})
+                                                              for it, l in zip(extraction.items, lignes)]}).model_dump(),
     }
 
 

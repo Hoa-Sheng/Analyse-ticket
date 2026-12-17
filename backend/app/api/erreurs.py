@@ -33,8 +33,23 @@ def erreur_llm(error: llm.AllProvidersFailed) -> HTTPException:
 
 
 def installer(app: FastAPI) -> None:
-    """Traduit les pannes du LLM et de Neo4j en erreurs du contrat, quelle que soit la route."""
+    """Traduit les pannes du LLM et de Neo4j en erreurs du contrat, quelle que soit la route.
+
+    À appeler AVANT d'ajouter le middleware CORS : le filet des erreurs imprévues doit être à
+    l'intérieur du CORS, sinon la réponse 500 part sans en-tête CORS et le navigateur la masque
+    derrière une « erreur CORS ».
+    """
     from neo4j.exceptions import ServiceUnavailable, SessionExpired
+
+    @app.middleware("http")
+    async def _filet(request: Request, call_next):
+        try:
+            return await call_next(request)
+        except Exception:   # tout ce qui n'a pas de gestionnaire : bug ou panne imprévue
+            log.exception("Erreur interne sur %s %s", request.method, request.url.path)
+            return JSONResponse({"detail": {"code": "erreur_interne",
+                                            "message": "Erreur interne du serveur. Réessaie ; si elle se répète, "
+                                                       "signale-la avec l'heure de l'erreur."}}, 500)
 
     def reponse(exc: HTTPException) -> JSONResponse:
         return JSONResponse({"detail": exc.detail}, exc.status_code, headers=exc.headers)
@@ -45,8 +60,10 @@ def installer(app: FastAPI) -> None:
 
     async def _graphe(request: Request, exc: Exception):
         log.warning("Neo4j : %s", exc)
-        return reponse(erreur(503, "graphe_indisponible",
-                              "Le graphe de connaissances ne répond pas. Vérifie que Neo4j est démarré."))
+        # GrapheIndisponible porte la cause exacte (arrêté, identifiants refusés, .env incomplet), sans secret.
+        message = str(exc) if isinstance(exc, GrapheIndisponible) else \
+            "Le graphe de connaissances ne répond pas. Vérifie que Neo4j est démarré."
+        return reponse(erreur(503, "graphe_indisponible", message))
 
     for exc_type in (GrapheIndisponible, ServiceUnavailable, SessionExpired):
         app.add_exception_handler(exc_type, _graphe)

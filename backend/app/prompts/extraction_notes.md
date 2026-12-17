@@ -25,7 +25,11 @@ Réponds uniquement par un objet JSON de cette forme :
       "vantaux": "nombre de vantaux ou null",
       "motorisation": "electrique | solaire | manuelle | null",
       "depose_integrale": "true si la dépose de l'ancien dormant est prévue pour cet ouvrage, null sinon",
-      "precisions": ["couleur, forme, marque demandée, ancien matériau remplacé, etc."]
+      "precisions": ["couleur, forme, marque demandée, ancien matériau remplacé, etc."],
+      "chantier_ligne": {
+        "local_professionnel": "seulement si cet ouvrage n'a pas le même usage que le reste du chantier : true (commerce, bureau) ou false (logement), sinon null",
+        "etage_sans_ascenseur": "seulement si cet ouvrage n'est pas au même étage que le reste du chantier, sinon null"
+      }
     }
   ],
   "points_a_clarifier": ["ce qui est ambigu, incomplet ou marqué « ? » dans les notes"],
@@ -38,5 +42,6 @@ Règles de lecture :
 - « 2v » = 2 vantaux, « 1v » = 1 vantail, « PE » = porte d'entrée, « VR » = volet roulant, « fen » = fenêtre, « appart » = appartement.
 - « 115x125 » = largeur 115 cm, hauteur 125 cm. « baie 240 » = largeur 240 cm, hauteur inconnue.
 - « 3 VR » donne un seul ouvrage avec `quantite` = 3. Des ouvrages de types ou matériaux différents sont des ouvrages distincts.
-- Un bâtiment à usage mixte (logements et local commercial) : `local_professionnel` = null, et explique-le dans `points_a_clarifier`.
+- Un bâtiment à usage mixte (logements et local commercial) : `chantier.local_professionnel` = null. Mets un usage dans `chantier_ligne` **seulement si les notes rattachent explicitement l'ouvrage à une partie** : « 6 logements : 12 fen + 6 PE » → les fenêtres **et** les portes sont dans les logements (`local_professionnel` = false pour les deux) ; « vitrine du commerce » → true. Le simple fait qu'un local commercial existe ne rattache aucun ouvrage au commerce : sans lien écrit, laisse null et explique-le dans `points_a_clarifier`. Ne devine jamais : une erreur ici change le taux de TVA.
+- Des ouvrages identiques situés dans des parties différentes (logement et commerce, rez-de-chaussée et 3e étage sans ascenseur) sont des ouvrages distincts : la TVA ou la pose peuvent changer.
 - Ce qui est remis à plus tard (« on verra plus tard ») n'est pas un ouvrage : mets-le dans `infos_hors_devis`.

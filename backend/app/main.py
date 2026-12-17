@@ -27,11 +27,17 @@ ORIGINES_PAR_DEFAUT = "http://localhost:5173,http://127.0.0.1:5173,http://localh
 
 @asynccontextmanager
 async def cycle_de_vie(app: FastAPI):
-    app.state.llm = llm.client_from_env()
+    # L'API démarre même si le LLM ou Neo4j ne sont pas prêts : les routes qui en ont besoin répondent 503,
+    # les autres (le recalcul du pré-devis n'utilise pas le LLM) fonctionnent.
+    try:
+        app.state.llm = llm.client_from_env()
+    except ValueError as error:   # configuration du LLM incomplète dans .env
+        log.warning("LLM non configuré : %s", error)
+        app.state.llm = None
     app.state.conversations = Conversations()
     try:
         app.state.graphe = Graphe.depuis_env()
-    except ConnectionError as error:   # l'API démarre quand même et répond 503 tant que Neo4j est absent
+    except ConnectionError as error:   # Neo4j arrêté, mal configuré ou identifiants refusés
         log.warning("%s", error)
         app.state.graphe = None
     yield
@@ -41,6 +47,7 @@ async def cycle_de_vie(app: FastAPI):
 
 app = FastAPI(title="Copilote Ateliers Michel", version="0.1.0", lifespan=cycle_de_vie,
               description="Pré-devis et assistant du référentiel. Toutes les données sont fictives.")
+erreurs.installer(app)   # avant le CORS : voir erreurs.installer
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[o.strip() for o in (llm.read_env().get("FRONT_ORIGINS") or ORIGINES_PAR_DEFAUT).split(",") if o.strip()],
@@ -48,7 +55,6 @@ app.add_middleware(
     allow_headers=["Content-Type"],
     expose_headers=["Retry-After"],
 )
-erreurs.installer(app)
 
 api = APIRouter(prefix="/api")
 api.include_router(devis.router)
