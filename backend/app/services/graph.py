@@ -84,6 +84,33 @@ class Graphe:
         return {"erreur": f"Produit « {ref} » introuvable dans le référentiel.",
                 "consigne": "Utiliser chercher_produits pour trouver la bonne référence, ne pas en inventer."}
 
+    def referentiel(self) -> dict:
+        """Tout le référentiel en deux requêtes, pour chiffrer un pré-devis sans requête par ligne.
+
+        produits : [{produit, categorie, fournisseur, source_catalogue, accords, evaluations}]
+        regles_par_categorie : {categorie: [{regle, conditions, source}]}
+        """
+        produits = self._lire("""
+            MATCH (p:Produit)-[:APPARTIENT_A]->(c:Categorie), (p)-[:FOURNI_PAR]->(f:Fournisseur)
+            OPTIONAL MATCH (p)-[:DOCUMENTE_PAR]->(sc:SourceCatalogue)
+            OPTIONAL MATCH (f)-[:A_NEGOCIE]->(a:AccordCadre)
+            OPTIONAL MATCH (p)-[e:EVALUE_POUR]->(r:Regle)
+            RETURN p {.*} AS produit, c.nom AS categorie, f {.*} AS fournisseur, sc.texte AS source_catalogue,
+                   collect(DISTINCT a {.*}) AS accords, collect(DISTINCT e {.*, regle: r.code}) AS evaluations
+            ORDER BY produit.ref
+            """)
+        lignes = self._lire("""
+            MATCH (c:Categorie)<-[:S_APPLIQUE_A]-(r:Regle)
+            OPTIONAL MATCH (r)-[:EXIGE]->(k:Condition)
+            OPTIONAL MATCH (r)-[:FONDEE_SUR]->(s:SourceReglementaire)
+            RETURN c.nom AS categorie, r {.*} AS regle, collect(DISTINCT k {.*}) AS conditions, s.texte AS source
+            ORDER BY categorie, regle.code
+            """)
+        par_categorie: dict[str, list[dict]] = {}
+        for l in lignes:
+            par_categorie.setdefault(l.pop("categorie"), []).append(l)
+        return {"produits": produits, "regles_par_categorie": par_categorie}
+
     # ---------- Outils ----------
 
     def chercher_produits(self, recherche: str) -> dict:

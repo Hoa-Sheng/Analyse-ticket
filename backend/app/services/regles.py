@@ -7,6 +7,7 @@ prêts à être donnés au LLM. Le LLM ne calcule rien lui-même.
 Logique à trois valeurs : True (vrai), False (faux), None (inconnu).
 """
 from datetime import date
+from decimal import ROUND_HALF_UP, Decimal
 
 AGENCEMENT = "Agencement sur mesure"
 
@@ -20,6 +21,15 @@ QUESTIONS = {
     "hyper_centre_abf": "Le chantier est-il en hyper-centre piéton ou en zone ABF ?",
     "sw": "Quel est le facteur solaire Sw du produit (fiche technique du fournisseur) ?",
 }
+
+def dec(valeur) -> Decimal:
+    return Decimal(str(valeur))
+
+
+def arrondi(valeur, centimes: str = "0.01") -> float:
+    """Arrondi commercial (au plus proche, 0,5 vers le haut), calculé en décimal exact."""
+    return float(dec(valeur).quantize(Decimal(centimes), ROUND_HALF_UP))
+
 
 OPERATORS = {
     "=": lambda a, b: a == b, "<": lambda a, b: a < b, "<=": lambda a, b: a <= b,
@@ -141,9 +151,9 @@ def evaluer_majorations(produit: dict, regles: list[dict], chantier: dict, categ
                            "consigne": "Ne pas donner de temps total : demander ces informations à Bruno."}
     if len(vraies) <= 1:
         pct = vraies[0]["majoration_pct"] if vraies else 0
-        temps = round(base * (1 + pct / 100), 2)
-        return resultat | {"statut": "determine", "temps_pose_total_h": temps,
-                           "main_oeuvre_pose_ht": round(temps * taux, 2)}
+        temps = dec(base) * (1 + dec(pct) / 100)
+        return resultat | {"statut": "determine", "temps_pose_total_h": arrondi(temps),
+                           "main_oeuvre_pose_ht": arrondi(temps * dec(taux))}
     somme = sum(l["majoration_pct"] for l in vraies)
     produit_pcts = 1.0
     for l in vraies:
@@ -152,9 +162,9 @@ def evaluer_majorations(produit: dict, regles: list[dict], chantier: dict, categ
         "statut": "a_valider",
         "consigne": "Plusieurs majorations s'appliquent et leur cumul n'est pas défini (Q7) : "
                     "présenter les deux options et écrire « À VALIDER PAR BRUNO ».",
-        "option_addition": {"majoration_pct": somme, "temps_pose_total_h": round(base * (1 + somme / 100), 2)},
-        "option_multiplication": {"majoration_pct": round((produit_pcts - 1) * 100, 2),
-                                  "temps_pose_total_h": round(base * produit_pcts, 2)},
+        "option_addition": {"majoration_pct": somme, "temps_pose_total_h": arrondi(dec(base) * (1 + dec(somme) / 100))},
+        "option_multiplication": {"majoration_pct": arrondi((produit_pcts - 1) * 100),
+                                  "temps_pose_total_h": arrondi(base * produit_pcts)},
     }
 
 
