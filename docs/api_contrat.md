@@ -1,0 +1,183 @@
+# Contrat d'API : gestion des tickets
+
+> Version 0.1, à relire par Hoa et Noah. Le front (`frontend/src/api/`) et le back (`backend/app/api/routes/`) suivent ce document. Tout changement se fait d'abord ici.
+
+## 1. Règles communes
+
+- Préfixe `/api`, JSON, noms de champs en `snake_case`. Dates au format `2026-12-17`, dates avec heure en ISO 8601 avec fuseau.
+- Les montants sont en euros, calculés par le serveur. Le front les affiche et ne les additionne jamais.
+- Un ticket vit dans SQL. Le graphe Neo4j n'est lu que pour la connaissance (produits, règles, accords).
+
+### Valeur qui peut manquer
+
+Tout champ noté `Connu<T>` a cette forme. Une valeur inconnue vaut `null`, jamais 0 ni une valeur par défaut.
+
+```json
+{ "value": null, "raw": "?", "missing": { "information": "age_logement_ans", "reason": "L'âge du logement n'est pas connu.", "question": "Quel est l'âge du logement, en années ?", "input": "nombre", "choices": [] } }
+```
+
+- `raw` : texte d'origine de Bruno, ou `null`.
+- `missing` : `null` si la valeur est connue.
+- `input` : `choix`, `nombre` ou `texte`. `choices` contient des `{ "label", "value" }` si `input` vaut `choix`.
+
+### Erreurs
+
+Format FastAPI. Les erreurs métier ont un code stable et un message affichable tel quel :
+
+```json
+{ "detail": { "code": "email_non_valide", "message": "Cet email n'est pas validé. Relis-le et valide-le avant de l'envoyer." } }
+```
+
+| HTTP | Quand |
+|---|---|
+| 404 | Ticket ou email inconnu |
+| 409 | Action interdite dans l'état actuel, ou `version` périmée (`version_perimee`) |
+| 422 | Entrée invalide (liste d'erreurs standard de FastAPI) |
+| 429 | Quota LLM atteint, avec l'en-tête `Retry-After` et `retry_after_s` dans `detail` |
+| 503 | LLM, Neo4j ou SQL injoignable (`llm_indisponible`, `graphe_indisponible`, `base_indisponible`) |
+
+### Versions
+
+Les tickets et les emails portent un entier `version`, augmenté à chaque modification. Toute écriture renvoie la `version` affichée à l'écran. Si elle est périmée, le serveur répond 409 et ne change rien.
+
+## 2. Étapes d'un ticket
+
+| Code | Libellé | Étapes suivantes permises |
+|---|---|---|
+| `a_clarifier` | À clarifier | toutes les autres |
+| `a_faire` | À faire | `en_cours`, `info_manquante`, `refuse` |
+| `en_cours` | En cours | `info_manquante`, `a_valider`, `refuse` |
+| `info_manquante` | Info manquante | `en_cours`, `refuse` |
+| `a_valider` | À valider | `en_cours`, `refuse`, `envoye` (seulement par l'envoi d'un email) |
+| `envoye` | Envoyé | `en_cours`, `accepte`, `refuse` |
+| `accepte` | Accepté | `en_cours` |
+| `refuse` | Refusé | `en_cours` |
+
+Un ticket passe à `envoye` de deux façons seulement : par l'envoi d'un email, ou depuis `a_clarifier`, quand Bruno précise qu'un ancien devis était déjà parti. Dans ce deuxième cas, aucun email n'est envoyé et l'historique le dit.
+
+### Correspondance avec le suivi des devis
+
+| Statut du fichier | Étape | Lignes |
+|---|---|---|
+| `à refaire` | `a_faire` | 6 |
+| `envoyé`, `relancé 2x` | `envoye` | 13 + 9 |
+| `signé`, `SIGNE` | `accepte` | 4 + 17 |
+| `perdu` | `refuse` | 7 |
+| vide, `ok`, `en attente` | `a_clarifier` | 22 + 9 + 8 |
+
+Total : 95 devis, soit les 98 lignes du fichier moins 3 lignes marquées « DOUBLON ». Ces 3 lignes ne deviennent pas des tickets et sont listées dans les données à vérifier. Le statut d'origine reste visible dans `source_status`.
+
+## 3. Application et tableau de bord
+
+### `GET /api/meta`
+
+```json
+{ "data_mode": "demo", "email_mode": "simulation", "today": "2026-12-17" }
+```
+
+`data_mode` (`demo` ou `reel`) commande le bandeau « Données de démonstration ». `email_mode` vaut `simulation` ou `smtp`.
+
+### `GET /api/dashboard`
+
+| Champ | Contenu |
+|---|---|
+| `todo` | Actions triées par urgence : `kind` (`email_a_valider`, `devis_a_faire`, `info_manquante`, `relance_en_retard`), `ticket_id`, `email_id` ou `null`, `title`, `detail`, `since_days` ou `null`, `action_label` |
+| `figures` | Chiffres clés : `key` (`devis_a_faire`, `devis_en_cours`, `envoyes_sans_reponse`, `montant_en_attente`), `label`, `value` en `Connu<number>`, `unit` (`devis` ou `eur`), `note` ou `null`, `filter` (paramètres de `GET /api/tickets`) |
+| `upcoming_jobs` | `items` (`week`, `day`, `team`, `client`, `place`, `work`, `planned_hours`) et `empty_reason`, rempli si la liste est vide |
+| `data_issues` | `kind` (`doublon`, `date`, `montant`, `tva`, `statut`), `label`, `count`, `filter` |
+
+Une relance est en retard quand un devis est à l'étape `envoye` depuis plus de 10 jours (`docs/fonctionnalites.md`, §4). Sans date d'envoi connue, la date du devis est utilisée et `note` le dit.
+
+## 4. Tickets
+
+### `GET /api/tickets`
+
+Paramètres : `step` (répétable), `client`, `q`, `overdue` (booléen), `issue`, `sort` (`urgence` par défaut, ou `date`), `page` (1), `page_size` (50, 100 au maximum).
+
+Réponse : `{ "items": [TicketResume], "total", "page", "page_size" }`.
+
+`TicketResume` : `id`, `reference`, `client` (`id`, `name`), `city`, `subject`, `step`, `source_status`, `date` (`Connu<date>`), `amount_ht` (`Connu<number>`), `tva_pct` (`Connu<number>`), `overdue_days` ou `null`, `issues`, `next_action` (`kind`, `label`), `version`.
+
+### `GET /api/tickets/{id}`
+
+`TicketResume`, plus :
+
+| Champ | Contenu |
+|---|---|
+| `chantier` | `age_logement_ans`, `local_professionnel`, `agencement_mobilier_pur`, `depose_integrale`, `etage_sans_ascenseur`, `hyper_centre_abf`, chacun en `Connu<T>` |
+| `lines` | `rank`, `label`, `quantity` ou `null`, `amount_ht` ou `null`, `product_ref` ou `null`, `mapping_status` (`valide`, `a_valider`, `aucun`) |
+| `tva` | `rate_pct` (`Connu<number>`), `rule_code`, `mention`, `sources`, `origin` (`calcul` ou `fichier`) |
+| `missing_info` | Liste des `missing` à traiter |
+| `history` | Du plus récent au plus ancien : `at`, `actor` (`bruno`, `serveur`, `assistant`), `kind`, `text`, `email_id` ou `null` |
+| `emails` | Emails du ticket, version courte |
+| `allowed_steps` | Étapes permises maintenant |
+
+Le taux n'est calculé que si le produit est connu avec une correspondance `valide`. Sinon `rate_pct.value` vaut `null`, et le taux écrit dans le fichier reste visible dans `raw`.
+
+### `PATCH /api/tickets/{id}`
+
+```json
+{ "version": 3, "step": "en_cours", "chantier": { "age_logement_ans": 12 }, "note": "Vu avec le client" }
+```
+
+Seule `version` est obligatoire. Réponse : le ticket complet, TVA recalculée par le serveur. 409 `etape_interdite` si le passage n'est pas permis. Chaque changement est écrit dans `history`. Si le montant ou la TVA change, la validation des emails du ticket est annulée.
+
+## 5. Emails
+
+| État | Libellé | Suite possible |
+|---|---|---|
+| `brouillon` | Brouillon | `valide`, `annule` |
+| `valide` | Validé | `envoye`, `echec`, `brouillon` (après modification), `annule` |
+| `envoye` | Envoyé | aucune |
+| `echec` | Échec | `brouillon`, `annule` |
+| `annule` | Annulé | aucune |
+
+`Email` : `id`, `ticket_id`, `kind` (`envoi_devis`, `relance`, `demande_info`), `status`, `recipient` ou `null`, `subject`, `body`, `amount_ht` et `tva_pct` en `Connu<number>`, `sources`, `alerts`, `version`, `validated_at`, `sent_at`, `simulated`, `error`.
+
+`alerts` : `level` (`bloquant` ou `attention`), `code`, `text`. Sont bloquants : destinataire absent ou invalide, et pour `envoi_devis`, montant ou TVA inconnus.
+
+| Route | Effet | Refus (409) |
+|---|---|---|
+| `GET /api/emails?status=&ticket_id=` | Liste | |
+| `GET /api/emails/{id}` | Détail | |
+| `POST /api/emails` `{ ticket_id, kind }` | Crée un brouillon (201). Pour `envoi_devis`, le ticket passe à `a_valider`. | `etape_interdite` |
+| `PATCH /api/emails/{id}` `{ version, recipient?, subject?, body? }` | Modifie. Un email validé redevient `brouillon` et la réponse contient `validation_cancelled: true`. | `email_fige` si envoyé ou annulé |
+| `POST /api/emails/{id}/validate` `{ version }` | Valide ce contenu exact | `alerte_bloquante` |
+| `POST /api/emails/{id}/send` `{ version, recipient, amount_ht }` | Envoie. `recipient` et `amount_ht` sont ceux que Bruno vient de confirmer. | `email_non_valide`, `confirmation_differente` |
+| `POST /api/emails/{id}/cancel` `{ version }` | Annule | `email_fige` si envoyé |
+
+Garanties du serveur :
+- À la validation, il enregistre une empreinte du destinataire, de l'objet, du corps, du montant et de la TVA. À l'envoi, il la recalcule et refuse si elle diffère.
+- Le passage de `valide` à l'envoi est réservé en base en une seule opération. Un deuxième appel pour un email déjà envoyé répond 200 avec le même email et `already_sent: true`, sans nouvel envoi.
+- Si l'envoi échoue sans certitude, l'email passe à `echec` et rien n'est renvoyé automatiquement.
+- En mode `simulation`, rien ne part : `simulated` vaut `true`, l'historique le dit et l'écran aussi.
+- L'assistant peut créer un brouillon. Il n'a pas d'outil pour valider ou envoyer.
+
+## 6. Assistant
+
+### `POST /api/assistant/questions`
+
+```json
+{ "question": "Quelle TVA pour une porte d'entrée alu ?", "ticket_id": null, "conversation_id": null }
+```
+
+`question` : 1 à 1 000 caractères.
+
+| Champ de la réponse | Contenu |
+|---|---|
+| `conversation_id` | À renvoyer pour continuer la conversation |
+| `status` | `repondu` ou `info_manquante` |
+| `answer` | Texte de la réponse |
+| `sources` | `label`, `sheet` ou `null`, `row` ou `null`. Elles viennent des résultats des outils, pas du texte du LLM. |
+| `missing` | Informations à demander, au format `missing` du §1, avec leurs choix |
+| `provider` | Fournisseur LLM utilisé |
+
+Si `sources` est vide, l'écran affiche « Réponse sans source, à vérifier ».
+
+La réponse peut prendre plus d'une minute quand le quota par minute est atteint. L'écran prévient, permet d'annuler et garde la question saisie. Erreurs : 429 `quota_atteint`, 503 `llm_indisponible` ou `graphe_indisponible`.
+
+## 7. Points à confirmer
+
+- Deux devis à l'étape « Envoyé » peuvent être le même (« doublon ? ») : ils comptent tous les deux dans le montant en attente, avec une `note`.
+- Les montants du suivi sont lus comme HT (hypothèse H11 de `graph/ontologie.md`).
+- Aucune adresse email de client n'existe dans les données : `recipient` vaut `null` jusqu'à la saisie de Bruno.
