@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
+import { logout } from '@/api'
 import AppBanner from '@/components/AppBanner.vue'
+import BaseButton from '@/components/BaseButton.vue'
 import { bannerFor, useMetaStore } from '@/stores/meta'
 
 const metaStore = useMetaStore()
@@ -17,6 +19,12 @@ const NAV_ITEMS = [
 
 const main = ref<HTMLElement | null>(null)
 const route = useRoute()
+const router = useRouter()
+
+async function signOut() {
+  await logout()
+  await router.replace({ name: 'login' })
+}
 
 // Le bandeau « démonstration » ne doit pas manquer : tant qu'il n'est pas chargé, chaque page réessaie.
 watch(
@@ -46,7 +54,7 @@ watch(
     Aller au contenu
   </a>
 
-  <div class="min-h-dvh lg:pl-sidebar">
+  <div class="min-h-dvh" :class="{ 'lg:pl-sidebar': !route.meta.bare }">
     <AppBanner v-if="banner" :text="banner.text" :detail="banner.detail" />
 
     <main
@@ -55,10 +63,14 @@ watch(
       tabindex="-1"
       class="mx-auto max-w-5xl xl:max-w-7xl px-4 py-6 pb-28 outline-none lg:px-8 lg:pb-10"
     >
+      <div v-if="!route.meta.bare" class="mb-4 flex justify-end">
+        <BaseButton variant="secondary" @click="signOut">Se déconnecter</BaseButton>
+      </div>
       <RouterView :key="route.path" />
     </main>
 
     <nav
+      v-if="!route.meta.bare"
       aria-label="Navigation principale"
       class="bg-ardoise text-surface pb-[env(safe-area-inset-bottom)] fixed inset-x-0 bottom-0 z-20 [--focus-color:var(--color-surface)] lg:inset-y-0 lg:right-auto lg:w-sidebar lg:pb-0"
     >

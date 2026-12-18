@@ -1,24 +1,47 @@
 import { execFileSync } from 'node:child_process'
-import path from 'node:path'
-import { expect, type APIRequestContext, type Page } from '@playwright/test'
+import {
+  expect,
+  request,
+  type APIRequestContext,
+  type BrowserContext,
+  type Page,
+} from '@playwright/test'
+import {
+  API_ENV,
+  AUTH_FILE,
+  E2E_LOGIN,
+  E2E_PASSWORD,
+  LIVE_URL,
+  LOCAL_URL,
+  python,
+  root,
+} from './env'
 
-const root = path.resolve(process.cwd(), '..')
-const python =
-  process.env.PYTHON ?? (process.platform === 'win32' ? 'env\\Scripts\\python' : 'python')
+/** Connecte Bruno par l'API et garde sa session dans AUTH_FILE, que chaque test relit. */
+export async function loginAndSave() {
+  const api = await request.newContext({ baseURL: LIVE_URL ?? LOCAL_URL })
+  const response = await api.post('/api/auth/login', {
+    data: { login: E2E_LOGIN, password: E2E_PASSWORD },
+  })
+  expect(response.ok(), 'connexion de Bruno').toBeTruthy()
+  const state = await api.storageState({ path: AUTH_FILE })
+  await api.dispose()
+  return state
+}
 
-/** Remet la base de démonstration à zéro (même base et mêmes variables que playwright.config.ts). */
-export function resetDb() {
+/**
+ * Remet la base de démonstration à zéro (mêmes variables que playwright.config.ts).
+ * Cela efface aussi les sessions : on reconnecte Bruno. Dans un test, passer son `context`
+ * pour que la page ouverte reçoive la nouvelle session ; sinon le prochain test la lit dans AUTH_FILE.
+ */
+export async function resetDb(context?: BrowserContext) {
   execFileSync(python, ['db/seed_demo.py', '--reset'], {
     cwd: root,
     stdio: 'pipe',
-    env: {
-      ...process.env,
-      DATABASE_PATH: 'db/e2e.db',
-      DATA_MODE: 'demo',
-      EMAIL_MODE: 'simulation',
-      DEMO_TODAY: '2026-12-17',
-    },
+    env: { ...process.env, ...API_ENV },
   })
+  const state = await loginAndSave()
+  await context?.addCookies(state.cookies)
 }
 
 /** Attend que la page ait fini de charger : un titre visible et plus aucun « Chargement ». */
