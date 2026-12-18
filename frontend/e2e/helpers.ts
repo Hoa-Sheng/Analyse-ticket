@@ -63,6 +63,7 @@ export const PAGES = [
   ['pre-devis-vide', '/pre-devis'],
   ['assistant-vide', '/assistant'],
   ['importer', '/importer'],
+  ['mesures', '/mesures'],
 ] as const
 
 /** Erreurs de console et exceptions de la page, à vérifier en fin de test. */
