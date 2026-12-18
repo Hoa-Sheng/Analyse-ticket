@@ -149,6 +149,15 @@ def extra_missing(
     return out
 
 
+def apply_rule(conn: sqlite3.Connection, ticket_id: int, tva: dict[str, Any], day: str) -> None:
+    """Règle de TVA calculée par le serveur ; remplace celle d'avant, même invalidée."""
+    conn.execute(
+        "INSERT OR REPLACE INTO applied_rules (ticket_id, rule_code, rate_pct, mention, source, applied_on) "
+        "VALUES (?, ?, ?, ?, ?, ?)",
+        (ticket_id, tva["rule_code"], tva["rate_pct"], tva["mention"], tva["source"], day),
+    )
+
+
 def lines(conn: sqlite3.Connection, ticket_id: int) -> list[sqlite3.Row]:
     return conn.execute(
         "SELECT * FROM ticket_lines WHERE ticket_id = ? ORDER BY rank", (ticket_id,)
