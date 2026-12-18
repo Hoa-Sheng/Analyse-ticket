@@ -77,7 +77,7 @@ navigateur → FastAPI (sert le site et /api) → SQLite de démo (db/local.db)
                                             → Groq (LLM)
 ```
 
-L'image construit le site (`frontend/dist`) puis lance une seule instance de l'API. Au démarrage, `db/seed_demo.py` recrée les 24 tickets inventés et le compte `bruno`.
+L'image construit le site (`frontend/dist`), installe Tesseract pour lire les factures déposées dans « Importer », puis lance une seule instance de l'API. Au démarrage, `db/seed_demo.py` recrée les 24 tickets inventés et le compte `bruno`.
 
 ### Se connecter
 
@@ -101,7 +101,7 @@ Le minimum attendu est le tableau de bord et un module de connaissance (`docs/fo
 - Render endort le service après un moment sans visite : la première requête met environ 50 s. L'ouvrir une minute avant la démonstration.
 - Neo4j AuraDB Free se met en pause après quelques jours sans activité : le reprendre depuis la console Aura, sinon Pré-devis et Assistant répondent « graphe indisponible ».
 - L'offre gratuite de Groq a un quota par minute : une réponse peut être lente ou refusée.
-- Les données de démonstration et les sessions sont recréées à chaque redémarrage. Une seule instance tourne, car les conversations de l'assistant sont en mémoire.
+- Les données de démonstration et les sessions sont recréées à chaque redémarrage : les notes et factures importées en ligne sont alors perdues. Une seule instance tourne, car les conversations de l'assistant sont en mémoire.
 
 ## Importer les sources de Bruno
 
