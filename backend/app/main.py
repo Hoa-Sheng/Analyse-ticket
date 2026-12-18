@@ -3,18 +3,22 @@ import sqlite3
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import Depends, FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from app.api import erreurs
 from app.api.deps import require_account
 from app.api.routes import assistant, auth, dashboard, devis, emails, meta, tickets
-from app.config import check_startup, get_settings
+from app.config import REPO_ROOT, check_startup, get_settings
 from app.db.connection import connect, init_db
 from app.services.assistant import Conversations
 from app.services.emails import recover_interrupted
 
 log = logging.getLogger("app")
+
+# Front compilé par `npm run build` : servi par l'API s'il existe (un seul site en ligne).
+DIST = REPO_ROOT / "frontend" / "dist"
 
 
 @asynccontextmanager
@@ -32,6 +36,23 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     yield
     if app.state.graphe:
         app.state.graphe.close()
+
+
+def serve_frontend(app: FastAPI) -> None:
+    """À appeler en dernier : toute adresse GET hors API renvoie un fichier du front ou index.html."""
+    app.mount("/assets", StaticFiles(directory=DIST / "assets"), name="assets")
+
+    @app.get("/{path:path}", include_in_schema=False)
+    def frontend(path: str) -> FileResponse:
+        if path.split("/", 1)[0] == "api":
+            raise HTTPException(404)
+        # Un octet nul ferait échouer resolve() : l'adresse ne désigne alors aucun fichier.
+        file = DIST if "\0" in path else (DIST / path).resolve()
+        if file.is_relative_to(DIST) and file.is_file():
+            return FileResponse(file)
+        # Les adresses du front (/tickets/3 rechargée) sont résolues par le routeur Vue.
+        # no-cache : après une mise en ligne, le navigateur reprend le nouvel index.html.
+        return FileResponse(DIST / "index.html", headers={"Cache-Control": "no-cache"})
 
 
 def create_app() -> FastAPI:
@@ -60,6 +81,8 @@ def create_app() -> FastAPI:
             prefix="/api",
             dependencies=[Depends(require_account)] if module in protected else [],
         )
+    if DIST.exists():
+        serve_frontend(app)
     return app
 
 
