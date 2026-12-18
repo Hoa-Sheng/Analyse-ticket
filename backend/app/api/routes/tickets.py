@@ -1,12 +1,15 @@
 import sqlite3
+from collections.abc import Callable
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Query
 
+from app.api.deps import graphe_si_besoin
 from app.db.connection import get_conn
 from app.schemas.common import IssueKind, Step
 from app.schemas.tickets import TicketDetail, TicketPage, TicketPatch
 from app.services import tickets
+from app.services.graph import Graphe
 
 router = APIRouter(tags=["tickets"])
 Conn = Annotated[sqlite3.Connection, Depends(get_conn)]
@@ -40,5 +43,10 @@ def get_ticket(ticket_id: int, conn: Conn) -> dict[str, Any]:
 
 
 @router.patch("/tickets/{ticket_id}", response_model=TicketDetail)
-def patch_ticket(ticket_id: int, body: TicketPatch, conn: Conn) -> dict[str, Any]:
-    return tickets.patch_ticket(conn, ticket_id, body)
+def patch_ticket(
+    ticket_id: int,
+    body: TicketPatch,
+    conn: Conn,
+    graphe: Annotated[Callable[[], Graphe | None], Depends(graphe_si_besoin)],
+) -> dict[str, Any]:
+    return tickets.patch_ticket(conn, ticket_id, body, graphe)

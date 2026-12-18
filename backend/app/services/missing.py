@@ -83,7 +83,7 @@ MISSING_DATE = {
 }
 MISSING_RECALC = {
     "information": "tva_a_recalculer",
-    "reason": "À recalculer : les informations du chantier ont changé. Le calcul automatique n'est pas encore branché.",
+    "reason": "À recalculer : les informations du chantier ont changé et le taux n'a pas pu être recalculé automatiquement.",
     "question": "Quel taux de TVA faut-il appliquer à ce devis ?",
     "input": "texte",
     "choices": [],
@@ -98,7 +98,7 @@ MISSING_EMAIL_TVA = {
 }
 MISSING_RULE = {
     "information": "regle_tva",
-    "reason": "Aucune règle de TVA n'a été appliquée à ce devis. Le calcul automatique n'est pas encore branché.",
+    "reason": "Le taux n'a pas pu être calculé automatiquement : devis repris du tableur, ouvrage hors catalogue ou plusieurs taux sur le même devis.",
     "question": "Quel taux de TVA faut-il appliquer à ce devis ?",
     "input": "texte",
     "choices": [],

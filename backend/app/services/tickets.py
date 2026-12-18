@@ -1,7 +1,8 @@
-"""Logique des tickets : lecture, filtres, modification. Aucun calcul de TVA ici (il vient de regles.py de Noah)."""
+"""Logique des tickets : lecture, filtres, modification. Le taux de TVA vient de regles.py de Noah, par le chiffrage du pré-devis."""
 
 import json
 import sqlite3
+from collections.abc import Callable
 from typing import Any
 
 from app.clock import now_iso, today
@@ -9,10 +10,13 @@ from app.db import emails as emails_db
 from app.db import tickets as db
 from app.db.connection import transaction
 from app.errors import fail
+from app.schemas.pre_devis import Extraction
 from app.schemas.tickets import TicketPatch
 from app.services import emails
 from app.services import missing as miss
-from app.services.text import fmt_eur
+from app.services.graph import Graphe
+from app.services.pre_devis import chiffrer, tva_du_devis
+from app.services.text import fmt_eur, fmt_pct
 
 # Étapes permises par PATCH. `envoye` n'est jamais permis depuis a_valider : seul l'envoi d'un email y mène.
 ALLOWED: dict[str, list[str]] = {
@@ -220,7 +224,7 @@ def get_ticket(conn: sqlite3.Connection, ticket_id: int) -> dict[str, Any]:
             "rule_code": row["rule_code"] if row["tva_known"] else None,
             "mention": row["mention"] if row["tva_known"] else None,
             "sources": [row["source"]] if row["tva_known"] and row["source"] else [],
-            "origin": "fichier",  # « calcul » quand les règles de TVA seront branchées
+            "origin": "calcul" if _chantier_raw(row).get("extraction") else "fichier",
         },
         "missing_info": _missing_info(row, extras),
         "history": [
@@ -248,8 +252,42 @@ def get_ticket(conn: sqlite3.Connection, ticket_id: int) -> dict[str, Any]:
     }
 
 
+def _tva_recalculee(
+    conn: sqlite3.Connection,
+    row: sqlite3.Row,
+    sets: dict[str, Any],
+    graphe: Callable[[], Graphe | None],
+) -> dict[str, Any] | None:
+    """TVA d'un devis né d'une note de chantier, recalculée avec les réponses de Bruno.
+
+    None quand c'est impossible : devis repris du tableur (pas de produit), Neo4j absent,
+    ou taux encore inconnu ou différent selon les lignes.
+    """
+    extraction = _chantier_raw(row).get("extraction")
+    g = graphe() if extraction else None
+    if g is None:
+        return None
+    from neo4j.exceptions import DriverError, Neo4jError
+
+    # Les colonnes du ticket font foi : elles portent les réponses de Bruno.
+    chantier = {f: sets.get(f, row[f]) for f in ("local_professionnel", "etage_sans_ascenseur", "hyper_centre_abf")}
+    chantier = {f: _bool(v) for f, v in chantier.items()}
+    chantier["age_logement_ans"] = sets.get("age_logement_ans", row["age_logement_ans"])
+    refs = {line["rank"]: line["product_ref"] for line in db.lines(conn, row["id"])}
+    choix = {item["id"]: refs[rank] for rank, item in enumerate(extraction["items"], 1) if refs.get(rank)}
+    try:
+        fiche = chiffrer(Extraction.model_validate(extraction | {"chantier": chantier}),
+                         g.referentiel(), g.aujourd_hui(), choix)
+    except (DriverError, Neo4jError):  # Neo4j tombé entre-temps : la réponse est gardée, la TVA reste à recalculer
+        return None
+    return tva_du_devis(fiche)
+
+
 def patch_ticket(
-    conn: sqlite3.Connection, ticket_id: int, body: TicketPatch
+    conn: sqlite3.Connection,
+    ticket_id: int,
+    body: TicketPatch,
+    graphe: Callable[[], Graphe | None] = lambda: None,
 ) -> dict[str, Any]:
     at = now_iso()
     with transaction(conn):
@@ -308,8 +346,13 @@ def patch_ticket(
             notes.append(("note", body.note))
         if not notes:
             return get_ticket(conn, ticket_id)
-        tva_changed = tva_input_changed and bool(row["tva_known"])
-        if tva_changed:
+        tva = _tva_recalculee(conn, row, sets, graphe) if tva_input_changed else None
+        if tva:
+            db.apply_rule(conn, ticket_id, tva, at[:10])
+            notes.append(
+                ("tva", f"Taux de TVA recalculé : {fmt_pct(tva['rate_pct'])} ({tva['rule_code']}).")
+            )
+        elif tva_input_changed and row["tva_known"]:
             conn.execute(
                 "UPDATE applied_rules SET invalidated_on = ? WHERE ticket_id = ?",
                 (at[:10], ticket_id),

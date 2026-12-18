@@ -122,7 +122,7 @@ Réponse : `{ "items": [TicketResume], "total", "page", "page_size" }`.
 |---|---|
 | `chantier` | `age_logement_ans`, `local_professionnel`, `agencement_mobilier_pur`, `depose_integrale`, `etage_sans_ascenseur`, `hyper_centre_abf`, chacun en `Connu<T>` |
 | `lines` | `rank`, `label`, `quantity` ou `null`, `amount_ht` ou `null`, `product_ref` ou `null`, `mapping_status` (`valide`, `a_valider`, `aucun`) |
-| `tva` | `rate_pct` (`Connu<number>`), `rule_code`, `mention`, `sources`, `origin` (`fichier` : taux enregistré avec les données ; `calcul` : quand `regles.py` sera branché) |
+| `tva` | `rate_pct` (`Connu<number>`), `rule_code`, `mention`, `sources`, `origin` (`fichier` : taux enregistré avec les données ; `calcul` : devis né d'une note de chantier, taux calculé par `regles.py`) |
 | `missing_info` | Liste des `missing` à traiter |
 | `history` | Du plus récent au plus ancien : `at`, `actor` (`bruno`, `serveur`, `assistant`), `kind`, `text`, `email_id` ou `null` |
 | `emails` | Emails du ticket, version courte : `id`, `ticket_id`, `kind`, `status`, `recipient`, `subject`, `version`, `sent_at`, `simulated` |
@@ -281,7 +281,7 @@ Bruno dépose des fichiers dans l'écran « Importer ». Chaque fichier est envo
 { "filename": "note_01.txt", "text": "visite Gaudin 14/10\nsalon : baie 240 alu..." }
 ```
 
-Le LLM lit la note comme pour le pré-devis (une requête). Le serveur crée un ticket à l'étape `info_manquante` tant que la note laisse des questions ou des points à clarifier (`a_faire` sinon ; jamais `a_clarifier`, réservé aux devis dont l'étape d'origine est inconnue), daté du jour de l'application, référence `NC-<année>-<n°>`, avec ses lignes (produit proposé : `mapping_status` `a_valider`) et les informations du chantier lues dans la note ; ce qu'elle ne dit pas reste `null`, donc à demander. Le client est rattaché à un client existant de même nom, sinon créé (« Client à préciser » si la note n'en nomme pas). La note brute est gardée dans `site_notes` ; les points à clarifier et les infos hors devis vont dans l'historique.
+Le LLM lit la note comme pour le pré-devis (une requête). Le serveur crée un ticket à l'étape `info_manquante` tant que la note laisse des questions ou des points à clarifier (`a_faire` sinon ; jamais `a_clarifier`, réservé aux devis dont l'étape d'origine est inconnue), daté du jour de l'application, référence `NC-<année>-<n°>`, avec ses lignes (produit proposé : `mapping_status` `a_valider`) et les informations du chantier lues dans la note ; ce qu'elle ne dit pas reste `null`, donc à demander. Le taux de TVA est calculé comme dans le pré-devis et enregistré quand il est connu et le même pour toutes les lignes ; il est recalculé quand Bruno répond à une question du chantier (`PATCH`). Un devis à plusieurs taux, ou dont un produit attend son Sw, garde sa TVA inconnue. Le client est rattaché à un client existant de même nom, sinon créé (« Client à préciser » si la note n'en nomme pas). La note brute est gardée dans `site_notes` ; les points à clarifier et les infos hors devis vont dans l'historique.
 
 Réponse 201 :
 
