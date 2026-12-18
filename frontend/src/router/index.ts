@@ -57,6 +57,12 @@ export const router = createRouter({
       component: () => import('@/views/AssistantView.vue'),
     },
     {
+      path: '/importer',
+      name: 'importer',
+      meta: { title: 'Importer' },
+      component: () => import('@/views/ImportView.vue'),
+    },
+    {
       path: '/:pathMatch(.*)*',
       name: 'not-found',
       meta: { title: 'Page introuvable' },
