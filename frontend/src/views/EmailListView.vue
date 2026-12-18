@@ -90,7 +90,7 @@ const groups = computed(() =>
               class="border-trait relative flex flex-col gap-1 border-b px-4 py-3 last:border-b-0 hover:bg-craie lg:table-row lg:p-0"
             >
               <td class="block lg:table-cell lg:px-4 lg:py-3">
-                <RouterLink :to="`/emails/${email.id}`" class="link after:absolute after:inset-0">{{
+                <RouterLink :to="`/emails/${email.id}`" class="link-touch after:absolute after:inset-0">{{
                   email.subject
                 }}</RouterLink>
               </td>
