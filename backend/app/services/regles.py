@@ -79,7 +79,7 @@ def comparer(valeur, operateur: str, attendu) -> bool | None:
 
 def combiner(valeurs: list[bool | None], logique: str) -> bool | None:
     """ET : faux dès qu'une valeur est fausse. OU : vrai dès qu'une valeur est vraie."""
-    decisive = False if logique == "ET" else True
+    decisive = logique != "ET"
     if decisive in valeurs:
         return decisive
     return None if None in valeurs else not decisive
