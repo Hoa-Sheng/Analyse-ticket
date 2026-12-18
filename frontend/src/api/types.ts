@@ -277,3 +277,44 @@ export interface AssistantReply {
   missing: Missing[]
   provider: string
 }
+
+/** Note de chantier importée : le devis créé (docs/api_contrat.md §8). */
+export interface NoteImported {
+  ticket_id: number
+  reference: string
+  step: 'a_faire' | 'info_manquante'
+  client: string | null
+  subject: string
+  lines: number
+  lines_priced: number
+  questions: number
+  to_clarify: string[]
+}
+
+export interface SupplierInvoiceLine {
+  rank: number
+  product_ref: string | null
+  label: string
+  quantity: number | null
+  quantity_raw: string | null
+  quantity_computed: boolean
+  unit_price_ht: number | null
+}
+
+/** Facture fournisseur scannée, telle que lue par l'OCR (docs/api_contrat.md §8). */
+export interface SupplierInvoice {
+  id: number
+  filename: string
+  number: string | null
+  supplier: string | null
+  invoice_date: string | null
+  client: string | null
+  total_ht: number | null
+  tva_pct: number | null
+  tva_amount: number | null
+  total_ttc: number | null
+  mention: string | null
+  to_check: string[]
+  imported_at: string
+  lines: SupplierInvoiceLine[]
+}

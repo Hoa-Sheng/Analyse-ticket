@@ -59,6 +59,18 @@ export const router = createRouter({
       component: () => import('@/views/AssistantView.vue'),
     },
     {
+      path: '/importer',
+      name: 'importer',
+      meta: { title: 'Importer' },
+      component: () => import('@/views/ImportView.vue'),
+    },
+    {
+      path: '/mesures',
+      name: 'mesures',
+      meta: { title: 'Mesures' },
+      component: () => import('@/views/MesuresView.vue'),
+    },
+    {
       path: '/connexion',
       name: 'login',
       meta: { title: 'Connexion', bare: true },

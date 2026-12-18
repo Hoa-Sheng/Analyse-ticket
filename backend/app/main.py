@@ -9,7 +9,16 @@ from fastapi.staticfiles import StaticFiles
 
 from app.api import erreurs
 from app.api.deps import require_account
-from app.api.routes import assistant, auth, dashboard, devis, emails, meta, tickets
+from app.api.routes import (
+    assistant,
+    auth,
+    dashboard,
+    devis,
+    emails,
+    imports,
+    meta,
+    tickets,
+)
 from app.config import REPO_ROOT, check_startup, get_settings
 from app.db.connection import connect, init_db
 from app.services.assistant import Conversations
@@ -74,7 +83,7 @@ def create_app() -> FastAPI:
         )
 
     public = (meta, auth)
-    protected = (dashboard, tickets, emails, devis, assistant)
+    protected = (dashboard, tickets, emails, devis, assistant, imports)
     for module in public + protected:
         app.include_router(
             module.router,

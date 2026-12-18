@@ -7,9 +7,11 @@ import type {
   EmailStatus,
   EmailSummary,
   Meta,
+  NoteImported,
   PreDevis,
   PreDevisRecalc,
   Session,
+  SupplierInvoice,
   TicketDetail,
   TicketFilter,
   TicketPage,
@@ -77,3 +79,13 @@ export const askAssistant = (
     body: { question, conversation_id: conversationId },
     signal,
   })
+
+export const importNote = (filename: string, text: string) =>
+  request<NoteImported>('/imports/notes', { method: 'POST', body: { filename, text } })
+export const importInvoice = (filename: string, contentBase64: string) =>
+  request<SupplierInvoice>('/imports/factures', {
+    method: 'POST',
+    body: { filename, content_base64: contentBase64 },
+  })
+export const getInvoices = (signal?: AbortSignal) =>
+  request<SupplierInvoice[]>('/imports/factures', { signal })

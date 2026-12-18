@@ -60,6 +60,12 @@ const todoLink = (item: TodoItem) =>
     <PageHeader title="Accueil">
       <template #actions>
         <RouterLink
+          to="/importer"
+          class="bg-surface text-ardoise border-ardoise-claire hover:bg-craie min-h-touch-lg rounded-control lg:min-h-touch inline-flex items-center justify-center border px-4 text-base font-bold"
+        >
+          Importer des fichiers
+        </RouterLink>
+        <RouterLink
           to="/pre-devis"
           class="bg-cordeau text-surface border-cordeau hover:bg-cordeau-fonce min-h-touch-lg rounded-control lg:min-h-touch inline-flex items-center justify-center border px-4 text-base font-bold"
         >
