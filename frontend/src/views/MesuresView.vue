@@ -102,7 +102,7 @@ const percent = (count: number) => Math.round((count / AUDIT_TOTAL) * 100)
               <p
                 v-for="{ mode, answer } in answersOf(q)"
                 :key="mode"
-                class="flex flex-wrap items-baseline gap-x-2"
+                class="flex flex-wrap content-start items-baseline gap-x-2"
               >
                 <span class="font-bold">{{ mode }}</span>
                 <span
