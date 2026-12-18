@@ -3,11 +3,12 @@ import sqlite3
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from app.api import erreurs
-from app.api.routes import assistant, dashboard, devis, emails, meta, tickets
+from app.api.deps import require_account
+from app.api.routes import assistant, auth, dashboard, devis, emails, meta, tickets
 from app.config import check_startup, get_settings
 from app.db.connection import connect, init_db
 from app.services.assistant import Conversations
@@ -51,8 +52,14 @@ def create_app() -> FastAPI:
             },
         )
 
-    for module in (meta, dashboard, tickets, emails, devis, assistant):
-        app.include_router(module.router, prefix="/api")
+    public = (meta, auth)
+    protected = (dashboard, tickets, emails, devis, assistant)
+    for module in public + protected:
+        app.include_router(
+            module.router,
+            prefix="/api",
+            dependencies=[Depends(require_account)] if module in protected else [],
+        )
     return app
 
 

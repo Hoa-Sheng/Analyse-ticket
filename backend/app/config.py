@@ -21,6 +21,7 @@ class Settings:
     data_mode: str
     email_mode: str
     smtp_allowed_recipients: tuple[str, ...]
+    # Mot de passe du compte « bruno », créé par db/seed_demo.py.
     app_password: str | None
     demo_today: str | None
 
@@ -51,8 +52,6 @@ def check_startup(settings: Settings) -> None:
             raise ConfigError(
                 "EMAIL_MODE=smtp exige SMTP_ALLOWED_RECIPIENTS (liste des destinataires autorisés)."
             )
-        if not settings.app_password:
-            raise ConfigError("EMAIL_MODE=smtp exige APP_PASSWORD (accès protégé).")
         raise ConfigError(
-            "EMAIL_MODE=smtp n'est pas encore disponible : l'envoi réel et l'accès protégé ne sont pas construits."
+            "EMAIL_MODE=smtp n'est pas encore disponible : l'envoi réel n'est pas construit."
         )

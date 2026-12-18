@@ -3,6 +3,7 @@
 Usage : python db/seed_demo.py [--reset]
 Refusé si DATA_MODE n'est pas « demo ». --reset efface le fichier de démonstration puis le recrée.
 Le jour de référence des données est 2026-12-17 : lancer l'API avec DEMO_TODAY=2026-12-17.
+Si APP_PASSWORD est rempli, crée aussi le compte « bruno » avec ce mot de passe.
 """
 
 import argparse
@@ -17,9 +18,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend"))
 from app.config import get_settings
 from app.db.connection import connect, init_db
 from app.services import emails as email_service
+from app.services.auth import create_account
 from app.services.text import build_email
 
 DEMO_DAY = date(2026, 12, 17)
+DEMO_ACCOUNT = "bruno"
 APPLIED_ON = "2026-12-16"
 
 # code -> (taux, mention, source). Textes de démonstration.
@@ -711,9 +714,12 @@ def main() -> int:
             )
             return 1
         seed(conn)
+        print(f"{len(TICKETS)} tickets de démonstration créés.")
+        if settings.app_password:
+            create_account(conn, DEMO_ACCOUNT, settings.app_password)
+            print(f"Compte « {DEMO_ACCOUNT} » créé (mot de passe : APP_PASSWORD).")
     finally:
         conn.close()
-    print(f"{len(TICKETS)} tickets de démonstration créés.")
     return 0
 
 

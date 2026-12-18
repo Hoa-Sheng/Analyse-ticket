@@ -1,13 +1,30 @@
-"""Dépendances partagées par les routes : client LLM et graphe, créés au premier appel."""
-import logging
+"""Dépendances partagées par les routes : compte connecté, client LLM et graphe créés au premier appel."""
 
-from fastapi import Request
+import logging
+import sqlite3
+from typing import Annotated
+
+from fastapi import Cookie, Depends, Request
 
 from app.api.erreurs import GrapheIndisponible, erreur
-from app.services import llm
+from app.db.connection import get_conn
+from app.services import auth, llm
 from app.services.graph import Graphe
 
 log = logging.getLogger(__name__)
+
+SESSION_COOKIE = "session"
+SessionToken = Annotated[str | None, Cookie(alias=SESSION_COOKIE)]
+
+
+def require_account(
+    conn: Annotated[sqlite3.Connection, Depends(get_conn)], token: SessionToken = None
+) -> str:
+    """Login du compte connecté. Sans session valide : 401 non_connecte."""
+    login = auth.account_for_token(conn, token) if token else None
+    if login is None:
+        raise erreur(401, "non_connecte", "Connecte-toi pour continuer.")
+    return login
 
 
 def get_llm(request: Request) -> llm.LLMClient:
