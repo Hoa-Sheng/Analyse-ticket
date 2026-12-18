@@ -379,6 +379,23 @@ def chiffrer(extraction: Extraction, ref_data: dict, aujourd_hui: date, choix: d
     }
 
 
+def tva_du_devis(fiche: dict) -> dict | None:
+    """Taux du devis entier : celui de toutes ses lignes, s'il est connu partout et le même partout.
+
+    Un ticket ne garde qu'un taux : un devis à plusieurs taux reste à trancher par Bruno
+    (docs/api_contrat.md, remarques de Noah).
+    """
+    tvas = [(c["pricing"]["tva_pct"], c["tva"]) for l in fiche["lines"] for c in l["candidates"]
+            if c["product_ref"] == l["selected_ref"]]
+    taux = {t for t, _ in tvas}
+    if len(tvas) != len(fiche["lines"]) or len(taux) != 1 or None in taux:
+        return None
+    joindre = lambda textes: " ; ".join(dict.fromkeys(t for t in textes if t)) or None
+    return {"rate_pct": taux.pop(), "rule_code": joindre(t["rule_code"] for _, t in tvas),
+            "mention": joindre(t["mention"] for _, t in tvas),
+            "source": joindre(s["label"] for _, t in tvas for s in t["sources"])}
+
+
 def pre_devis(notes: str, client: llm.LLMClient, graphe: Graphe) -> dict:
     return chiffrer(extraire(notes, client), graphe.referentiel(), graphe.aujourd_hui())
 

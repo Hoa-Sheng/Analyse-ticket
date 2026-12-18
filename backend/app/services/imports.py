@@ -21,11 +21,13 @@ from typing import Any
 
 from app.clock import now_iso, today
 from app.config import REPO_ROOT
+from app.db import tickets as tickets_db
 from app.db.connection import fold, transaction
 from app.services import llm
 from app.services.graph import Graphe
 from app.services.missing import CHANTIER_FIELDS
-from app.services.pre_devis import chiffrer, extraire
+from app.services.pre_devis import chiffrer, extraire, tva_du_devis
+from app.services.text import fmt_pct
 
 CLIENT_INCONNU = "Client à préciser"
 
@@ -140,6 +142,10 @@ def importer_note(conn: sqlite3.Connection, filename: str, text: str,
         conn.execute("INSERT INTO site_notes (ticket_id, filename, text, fingerprint, imported_at) "
                      "VALUES (?, ?, ?, ?, ?)", (ticket_id, filename, text, fingerprint, at))
         historique = [f"Devis créé depuis la note de chantier « {filename} »."]
+        tva = tva_du_devis(fiche)
+        if tva:
+            tickets_db.apply_rule(conn, ticket_id, tva, jour.isoformat())
+            historique.append(f"Taux de TVA calculé : {fmt_pct(tva['rate_pct'])} ({tva['rule_code']}).")
         historique += [f"À clarifier : {point}" for point in fiche["to_clarify"]]
         historique += [f"Hors devis : {point}" for point in fiche["off_quote"]]
         for texte in historique:

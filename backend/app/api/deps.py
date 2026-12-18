@@ -2,6 +2,7 @@
 
 import logging
 import sqlite3
+from collections.abc import Callable
 from typing import Annotated
 
 from fastapi import Cookie, Depends, Request
@@ -45,3 +46,15 @@ def get_graphe(request: Request) -> Graphe:
         except (ConnectionError, ValueError) as error:
             raise GrapheIndisponible(str(error)) from None
     return request.app.state.graphe
+
+
+def graphe_si_besoin(request: Request) -> Callable[[], Graphe | None]:
+    """Pour une route qui marche sans Neo4j : le graphe, ouvert seulement s'il sert ; None s'il ne répond pas."""
+
+    def ouvrir() -> Graphe | None:
+        try:
+            return get_graphe(request)
+        except GrapheIndisponible:
+            return None
+
+    return ouvrir

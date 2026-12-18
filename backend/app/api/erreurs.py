@@ -35,9 +35,9 @@ def erreur_llm(error: llm.AllProvidersFailed) -> HTTPException:
 def installer(app: FastAPI) -> None:
     """Traduit les pannes du LLM et de Neo4j en erreurs du contrat, quelle que soit la route.
 
-    À appeler AVANT d'ajouter le middleware CORS : le filet des erreurs imprévues doit être à
-    l'intérieur du CORS, sinon la réponse 500 part sans en-tête CORS et le navigateur la masque
-    derrière une « erreur CORS ».
+    Pas de CORS : le front est servi par l'API, à la même adresse (main.py). Si le front part un
+    jour sur une autre adresse, ajouter le CORS APRÈS cet appel : sinon les réponses 500 du filet
+    partent sans en-tête CORS et le navigateur les masque derrière une « erreur CORS ».
     """
     from neo4j.exceptions import ServiceUnavailable, SessionExpired
 
