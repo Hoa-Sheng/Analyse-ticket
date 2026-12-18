@@ -11,11 +11,8 @@ from tests.conftest import seed_demo
     ("env", "message"),
     [
         ({}, "SMTP_ALLOWED_RECIPIENTS"),
-        ({"SMTP_ALLOWED_RECIPIENTS": "a@example.com"}, "APP_PASSWORD"),
-        (
-            {"SMTP_ALLOWED_RECIPIENTS": "a@example.com", "APP_PASSWORD": "x"},
-            "pas encore disponible",
-        ),
+        # APP_PASSWORD n'est plus exigé : l'accès passe par les comptes (table accounts).
+        ({"SMTP_ALLOWED_RECIPIENTS": "a@example.com"}, "pas encore disponible"),
     ],
 )
 def test_smtp_mode_refuses_to_start(monkeypatch, env, message):

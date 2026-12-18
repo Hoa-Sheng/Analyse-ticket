@@ -13,9 +13,11 @@ from pathlib import Path
 
 import pytest
 from app.main import create_app
+from app.services import auth
 from fastapi.testclient import TestClient
 
 REPO = Path(__file__).resolve().parents[2]
+PASSWORD = "mot de passe de test"
 spec = importlib.util.spec_from_file_location("seed_demo", REPO / "db" / "seed_demo.py")
 seed_demo = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(seed_demo)
@@ -39,14 +41,22 @@ def db_path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     init_db(path)
     conn = connect(path)
     seed_demo.seed(conn)
+    auth.create_account(conn, "bruno", PASSWORD)
     conn.close()
     return path
+
+
+def login(c: TestClient) -> TestClient:
+    """Connecte bruno (compte créé par db_path) : l'API demande une session (voir test_auth.py)."""
+    r = c.post("/api/auth/login", json={"login": "bruno", "password": PASSWORD})
+    assert r.status_code == 200, r.text
+    return c
 
 
 @pytest.fixture
 def client(db_path: Path) -> Iterator[TestClient]:
     with TestClient(create_app()) as c:
-        yield c
+        yield login(c)
 
 
 @pytest.fixture

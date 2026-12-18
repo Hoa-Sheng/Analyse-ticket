@@ -115,6 +115,21 @@ CREATE TABLE IF NOT EXISTS jobs (
     planned_hours REAL NOT NULL
 );
 
+-- Comptes de connexion. Mot de passe haché : "scrypt$<sel hex>$<hash hex>", jamais en clair.
+CREATE TABLE IF NOT EXISTS accounts (
+    id INTEGER PRIMARY KEY,
+    login TEXT NOT NULL UNIQUE,
+    password_hash TEXT NOT NULL
+);
+
+-- Sessions ouvertes. Seule l'empreinte sha256 du jeton est gardée : une copie de la base
+-- ne permet pas de se connecter. expires_at : date ISO en UTC.
+CREATE TABLE IF NOT EXISTS sessions (
+    token_hash TEXT PRIMARY KEY,
+    account_id INTEGER NOT NULL REFERENCES accounts (id),
+    expires_at TEXT NOT NULL
+);
+
 -- Note de chantier déposée dans l'application : le texte brut, et le devis créé à partir d'elle.
 -- fingerprint : empreinte du texte, pour ne pas créer deux devis avec la même note.
 CREATE TABLE IF NOT EXISTS site_notes (

@@ -36,7 +36,7 @@ for (const width of WIDTHS) {
     }
 
     test('captures : confirmation d’envoi, email envoyé', async ({ page }) => {
-      resetDb()
+      await resetDb(page.context())
       await page.goto('/emails/11')
       await ready(page)
       await page.getByRole('button', { name: 'Valider cet email' }).click()
@@ -49,7 +49,7 @@ for (const width of WIDTHS) {
         .click()
       await expect(page.getByText('Envoi simulé : aucun email n’est parti')).toBeVisible()
       await shot(page, 'email-envoye', width)
-      resetDb()
+      await resetDb(page.context())
     })
 
     test('captures : accueil en panne', async ({ page }) => {

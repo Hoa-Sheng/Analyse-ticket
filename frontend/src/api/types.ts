@@ -28,6 +28,10 @@ export interface Known<T> {
   missing: Missing | null
 }
 
+export interface Session {
+  login: string
+}
+
 export interface Meta {
   data_mode: 'demo' | 'reel'
   email_mode: 'simulation' | 'smtp'

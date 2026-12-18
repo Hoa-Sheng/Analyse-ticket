@@ -1,3 +1,5 @@
+import { router } from '@/router'
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -58,6 +60,13 @@ export async function request<T>(
       'Le serveur ne répond pas. Vérifie ta connexion, puis réessaie.',
     )
   }
-  if (!response.ok) throw await toApiError(response)
+  if (!response.ok) {
+    const error = await toApiError(response)
+    // Seul endroit qui gère « pas connecté » : on renvoie vers la connexion, puis on laisse l'appelant s'arrêter.
+    if (error.code === 'non_connecte' && router.currentRoute.value.name !== 'login') {
+      await router.replace({ name: 'login', query: { suite: router.currentRoute.value.fullPath } })
+    }
+    throw error
+  }
   return response.json() as Promise<T>
 }

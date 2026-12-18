@@ -10,6 +10,7 @@ import type {
   NoteImported,
   PreDevis,
   PreDevisRecalc,
+  Session,
   SupplierInvoice,
   TicketDetail,
   TicketFilter,
@@ -30,6 +31,10 @@ export function toQuery(filter: TicketFilter): string {
   const query = params.toString()
   return query ? `?${query}` : ''
 }
+
+export const login = (login: string, password: string) =>
+  request<Session>('/auth/login', { method: 'POST', body: { login, password } })
+export const logout = () => request<Record<string, never>>('/auth/logout', { method: 'POST' })
 
 export const getMeta = () => request<Meta>('/meta')
 export const getDashboard = (signal?: AbortSignal) => request<Dashboard>('/dashboard', { signal })

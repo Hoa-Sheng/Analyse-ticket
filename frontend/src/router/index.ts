@@ -4,6 +4,8 @@ import { APP_NAME } from '@/constants/labels'
 declare module 'vue-router' {
   interface RouteMeta {
     title: string
+    /** Page sans navigation (connexion). */
+    bare?: boolean
   }
 }
 
@@ -67,6 +69,12 @@ export const router = createRouter({
       name: 'mesures',
       meta: { title: 'Mesures' },
       component: () => import('@/views/MesuresView.vue'),
+    },
+    {
+      path: '/connexion',
+      name: 'login',
+      meta: { title: 'Connexion', bare: true },
+      component: () => import('@/views/LoginView.vue'),
     },
     {
       path: '/:pathMatch(.*)*',

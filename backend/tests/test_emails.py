@@ -6,6 +6,8 @@ import pytest
 from app.main import create_app
 from fastapi.testclient import TestClient
 
+from tests.conftest import login
+
 
 def code(r) -> str:
     return r.json()["detail"]["code"]
@@ -108,12 +110,13 @@ def test_concurrent_send_sends_once(db_path, monkeypatch):
 
     monkeypatch.setattr("app.services.mailer.deliver", slow_deliver)
     with TestClient(create_app()) as c:
-        payload = send_payload(c, 12)
+        payload = send_payload(login(c), 12)
     results = []
     barrier = threading.Barrier(6)
 
     def worker() -> None:
         with TestClient(create_app()) as own:
+            login(own)
             barrier.wait()
             results.append(own.post("/api/emails/12/send", json=payload))
 

@@ -1,46 +1,50 @@
 import { defineConfig } from '@playwright/test'
+import { API_ENV, AUTH_FILE, LIVE_URL, LOCAL_URL, python, root } from './e2e/env'
 
-const python =
-  process.env.PYTHON ?? (process.platform === 'win32' ? 'env\\Scripts\\python' : 'python')
-const root = '..'
+// Chaque test repart de la session de Bruno, créée une fois par le projet « authentification ».
+const signedIn = { storageState: AUTH_FILE }
 
 export default defineConfig({
   testDir: 'e2e',
   fullyParallel: false,
   workers: 1,
   use: {
-    baseURL: 'http://127.0.0.1:5174',
+    baseURL: LIVE_URL ?? LOCAL_URL,
     channel: 'msedge',
     locale: 'fr-FR',
     trace: 'retain-on-failure',
   },
   projects: [
+    { name: 'authentification', testMatch: 'auth.setup.ts' },
     {
       name: 'telephone',
       testIgnore: 'ecrans.spec.ts',
-      use: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true },
-    },
-    { name: 'ordinateur', use: { viewport: { width: 1440, height: 900 } } },
-  ],
-  webServer: [
-    {
-      // Base neuve à chaque lancement, séparée de la base de travail.
-      command: `${python} db/seed_demo.py --reset && ${python} -m uvicorn app.main:app --app-dir backend --port 8001`,
-      cwd: root,
-      url: 'http://127.0.0.1:8001/api/meta',
-      env: {
-        DATABASE_PATH: 'db/e2e.db',
-        DATA_MODE: 'demo',
-        EMAIL_MODE: 'simulation',
-        DEMO_TODAY: '2026-12-17',
-      },
-      reuseExistingServer: false,
+      dependencies: ['authentification'],
+      use: { ...signedIn, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true },
     },
     {
-      command: 'npx vite --host 127.0.0.1 --port 5174 --strictPort',
-      url: 'http://127.0.0.1:5174',
-      env: { API_URL: 'http://127.0.0.1:8001' },
-      reuseExistingServer: false,
+      name: 'ordinateur',
+      dependencies: ['authentification'],
+      use: { ...signedIn, viewport: { width: 1440, height: 900 } },
     },
   ],
+  // En ligne, rien à lancer : le site tourne déjà.
+  webServer: LIVE_URL
+    ? undefined
+    : [
+        {
+          // Base neuve à chaque lancement, séparée de la base de travail.
+          command: `${python} db/seed_demo.py --reset && ${python} -m uvicorn app.main:app --app-dir backend --port 8001`,
+          cwd: root,
+          url: 'http://127.0.0.1:8001/api/meta',
+          env: API_ENV,
+          reuseExistingServer: false,
+        },
+        {
+          command: 'npx vite --host 127.0.0.1 --port 5174 --strictPort',
+          url: LOCAL_URL,
+          env: { API_URL: 'http://127.0.0.1:8001' },
+          reuseExistingServer: false,
+        },
+      ],
 })
