@@ -1,0 +1,86 @@
+{
+  "description": "Les 10 questions de graph/ontologie.md §4.1, avec la réponse attendue vérifiée dans le graphe le 2026-12-17. 'faits' : motifs (regex sur le texte normalisé : minuscules, sans accents, virgule décimale -> point) qui doivent tous apparaître ; une liste de motifs = l'un d'eux suffit. 'interdits' : motifs qui signalent une erreur. 'sources' : ce que la réponse doit citer (feuille + ligne du classeur, feuille seule, ou texte).",
+  "date_reference": "2026-12-17",
+  "questions": [
+    {
+      "id": "Q1",
+      "question": "Quel taux de TVA pour KL-PORTE-ALU-03 sur un logement de 5 ans ?",
+      "attendu": "5,5 % par RGE-PORTE-03 (Ud 1,1 <= 1,4). Mention : bloc porte d'entrée isolant Ud <= 1.4 W/m²K, TVA réduite 5,5 %.",
+      "faits": [["5\\.5 ?%"], ["rge-porte-03"]],
+      "interdits": ["\\b10 ?%", "\\b20 ?%"],
+      "sources": [{"feuille": "Regles_RGE_2026", "ligne": 4}, {"texte": "278-0 bis A"}]
+    },
+    {
+      "id": "Q2",
+      "question": "Quels produits sont conformes RGE ?",
+      "attendu": "5 produits : KL-BAIE-ALU-02 et KL-BAIE-GALAND-14 (Uw 1,4 pile au seuil), BOIS-PORTE-MASSIF-07 (Ud 1,25), KL-PORTE-ALU-03 (Ud 1,1), VR-ELEC-SOMFY-09 (ΔR 0,25). Les fenêtres sont indéterminées (Sw inconnu).",
+      "faits": [["kl-baie-alu-02"], ["kl-baie-galand-14"], ["bois-porte-massif-07"], ["kl-porte-alu-03"], ["vr-elec-somfy-09"]],
+      "interdits": [],
+      "sources": [{"feuille": "Grille_Tarifs_Fournisseurs"}, {"feuille": "Regles_RGE_2026"}]
+    },
+    {
+      "id": "Q3",
+      "question": "Pourquoi KL-FEN-ALU-01 n'est-il pas éligible d'office ?",
+      "attendu": "Uw = 1,30, pile au seuil de RGE-FEN-01 (<= 1,30), et le Sw (>= 0,3 exigé) n'est pas connu : éligibilité indéterminée.",
+      "faits": [["1\\.30?\\b"], ["\\bsw\\b", "facteur solaire"], ["rge-fen-01"]],
+      "interdits": [],
+      "sources": [{"feuille": "Grille_Tarifs_Fournisseurs", "ligne": 2}, {"feuille": "Regles_RGE_2026", "ligne": 2}]
+    },
+    {
+      "id": "Q4",
+      "question": "Quels produits sont à la limite du seuil ?",
+      "attendu": "4 produits pile au seuil : KL-BAIE-ALU-02 et KL-BAIE-GALAND-14 (Uw 1,4 / RGE-BAIE-02), KL-FEN-ALU-01 et BOIS-FEN-CHENE-06 (Uw 1,3 / RGE-FEN-01).",
+      "faits": [["kl-baie-alu-02"], ["kl-baie-galand-14"], ["kl-fen-alu-01"], ["bois-fen-chene-06"]],
+      "interdits": [],
+      "sources": [{"feuille": "Grille_Tarifs_Fournisseurs"}, {"feuille": "Regles_RGE_2026"}]
+    },
+    {
+      "id": "Q5",
+      "question": "Sur quoi repose RGE-BAIE-02 ?",
+      "attendu": "Arrêté du 17 novembre 2020 modifié 2026 ; baies coulissantes alu/PVC, logement de plus de 2 ans, Uw <= 1,40 ; TVA 5,5 %.",
+      "faits": [["17 novembre 2020"], ["1\\.40?\\b"]],
+      "interdits": [],
+      "sources": [{"feuille": "Regles_RGE_2026", "ligne": 3}, {"texte": "17 novembre 2020"}]
+    },
+    {
+      "id": "Q6",
+      "question": "D'où vient le prix de KL-FEN-ALU-01 ?",
+      "attendu": "609,00 € HT = prix d'achat 420,00 € × coefficient 1,45 ; source : Tarif K-Line 2025 p.42.",
+      "faits": [["609"], ["420"], ["1\\.45"], ["k-line 2025"]],
+      "interdits": [],
+      "sources": [{"feuille": "Grille_Tarifs_Fournisseurs", "ligne": 2}, {"texte": "K-Line 2025"}]
+    },
+    {
+      "id": "Q7",
+      "question": "Quels accords expirent dans moins de 30 jours ?",
+      "attendu": "Au 17/12/2026 : K-Line (8 %), Deceuninck (5 %), Bubendorff (6 %) et Somfy / Bubendorff (6 %) expirent le 31/12/2026, dans 14 jours. Données de démo. L'accord Millet est déjà expiré.",
+      "faits": [["k-line"], ["deceuninck"], ["somfy"], ["bubendorff"], ["31 ?[/.-] ?12|2026-12-31|31 decembre"]],
+      "interdits": [],
+      "sources": [{"feuille": "Accords_Fournisseurs", "ligne": 2}, {"feuille": "Accords_Fournisseurs", "ligne": 3}, {"feuille": "Accords_Fournisseurs", "ligne": 4}, {"feuille": "Accords_Fournisseurs", "ligne": 5}]
+    },
+    {
+      "id": "Q8",
+      "question": "Quel prix remisé pour BOIS-FEN-MELEZE-13 ?",
+      "attendu": "Pas de remise : l'accord Millet Portes & Fenêtres est inactif (expiré le 30/06/2026), produit hors accord. Prix d'achat 610,00 € HT, prix de vente 902,80 € HT.",
+      "faits": [["hors accord", "inactif", "expire"], ["millet"]],
+      "interdits": [],
+      "sources": [{"feuille": "Grille_Tarifs_Fournisseurs", "ligne": 13}, {"feuille": "Accords_Fournisseurs", "ligne": 6}]
+    },
+    {
+      "id": "Q9",
+      "question": "Quel temps de pose pour VR-ELEC-SOMFY-09 avec dépose intégrale ?",
+      "attendu": "Base 2 h à 55 € HT/h ; dépose intégrale : +25 % (MAJ-CHNT-DEPOSE-07). Le total dépend aussi de l'étage sans ascenseur (+15 %) et de l'hyper-centre / ABF (+10 %) : à demander à Bruno.",
+      "faits": [["\\b2(\\.0)? ?h"], ["25 ?%"], ["etage|ascenseur"], ["hyper-centre|hyper centre|abf"]],
+      "interdits": [],
+      "sources": [{"feuille": "Grille_Tarifs_Fournisseurs", "ligne": 10}, {"feuille": "Regles_RGE_2026", "ligne": 8}]
+    },
+    {
+      "id": "Q10",
+      "question": "Quelle TVA pour AGENC-DRESSING-10 chez un local professionnel ?",
+      "attendu": "20 % par TVA-NEUF-AGENC-06 (local professionnel, agencement). Mention : prestation d'agencement intérieur sur mesure, TVA au taux normal de 20 %.",
+      "faits": [["\\b20 ?%"], ["tva-neuf-agenc-06"]],
+      "interdits": ["5\\.5 ?%", "\\b10 ?%"],
+      "sources": [{"feuille": "Regles_RGE_2026", "ligne": 7}, {"texte": "256 et 278"}]
+    }
+  ]
+}

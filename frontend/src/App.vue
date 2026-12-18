@@ -21,6 +21,14 @@ const NAV_ITEMS = [
     icon: 'M12 15V3M7 8l5-5 5 5M4 15v6h16v-6',
     desktopOnly: true,
   },
+  // Page pour la démonstration : sur ordinateur seulement, la barre du bas mobile garde 5 liens.
+  {
+    to: '/mesures',
+    label: 'Mesures',
+    exact: false,
+    icon: 'M4 20V10M10 20V4M16 20v-7M2 20h20',
+    desktopOnly: true,
+  },
 ]
 
 const main = ref<HTMLElement | null>(null)
