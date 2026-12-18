@@ -22,7 +22,7 @@ from typing import Any
 from app.clock import now_iso, today
 from app.config import REPO_ROOT
 from app.db import tickets as tickets_db
-from app.db.connection import fold, transaction
+from app.db.connection import fold, to_db_bool, transaction
 from app.services import llm
 from app.services.graph import Graphe
 from app.services.missing import CHANTIER_FIELDS
@@ -71,14 +71,10 @@ def _sujet(fiche: dict) -> str:
     return labels[0] if len(labels) == 1 else f"{labels[0]} (+ {len(labels) - 1} autre{'s' if len(labels) > 2 else ''})"
 
 
-def _bool_db(value: bool | None) -> int | None:
-    return None if value is None else int(value)
-
-
 def _depose(fiche: dict) -> int | None:
     """La dépose se répond par ligne ; le devis ne la connaît que si toutes les lignes disent la même chose."""
     values = {item.get("depose_integrale") for item in fiche["extraction"]["items"]}
-    return _bool_db(values.pop()) if len(values) == 1 else None
+    return to_db_bool(values.pop()) if len(values) == 1 else None
 
 
 def importer_note(conn: sqlite3.Connection, filename: str, text: str,
@@ -116,9 +112,9 @@ def importer_note(conn: sqlite3.Connection, filename: str, text: str,
             "etage_sans_ascenseur, hyper_centre_abf, chantier_raw) "
             "VALUES (?, ?, ?, ?, 'note de chantier', ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (reference, client_id, _sujet(fiche), step, jour.isoformat(), fiche["totals"]["amount_ht"],
-             None if age is None else int(age), _bool_db(chantier["local_professionnel"]["value"]), agencement,
-             _depose(fiche), _bool_db(chantier["etage_sans_ascenseur"]["value"]),
-             _bool_db(chantier["hyper_centre_abf"]["value"]),
+             None if age is None else int(age), to_db_bool(chantier["local_professionnel"]["value"]), agencement,
+             _depose(fiche), to_db_bool(chantier["etage_sans_ascenseur"]["value"]),
+             to_db_bool(chantier["hyper_centre_abf"]["value"]),
              json.dumps({"extraction": fiche["extraction"]}, ensure_ascii=False)),
         ).lastrowid
         for line in fiche["lines"]:

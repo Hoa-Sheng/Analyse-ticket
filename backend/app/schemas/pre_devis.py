@@ -54,6 +54,7 @@ class Chantier(Souple):
     annee_construction: int | None = None
     age_logement_ans: float | None = None    # réponse directe de Bruno ; sinon calculé depuis l'année
     local_professionnel: bool | None = None
+    agencement_mobilier_pur: bool | None = None
     etage_sans_ascenseur: bool | None = None
     hyper_centre_abf: bool | None = None
 
@@ -69,7 +70,8 @@ class Chantier(Souple):
         n = nombre_ou_none(v)
         return n if n is not None and 0 <= n < 1000 else None
 
-    @field_validator("local_professionnel", "etage_sans_ascenseur", "hyper_centre_abf", mode="before")
+    @field_validator("local_professionnel", "agencement_mobilier_pur", "etage_sans_ascenseur", "hyper_centre_abf",
+                     mode="before")
     @classmethod
     def _bool(cls, v):
         return booleen_ou_none(v)

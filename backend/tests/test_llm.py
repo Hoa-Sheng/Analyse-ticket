@@ -49,7 +49,7 @@ class Bascule(unittest.TestCase):
         c, t = client({"a": [answer("bonjour")]})
         reply = c.chat([{"role": "user", "content": "salut"}])
         self.assertEqual((reply.content, reply.provider), ("bonjour", "a"))
-        name, headers, body = t.calls[0]
+        _, headers, body = t.calls[0]
         self.assertEqual(headers["Authorization"], "Bearer key-a")
         self.assertEqual((body["model"], body["temperature"]), ("model-a", 0))
         self.assertNotIn("tools", body)
@@ -76,7 +76,7 @@ class Bascule(unittest.TestCase):
 
     def test_requete_refusee_ne_met_pas_en_pause(self):
         clock = Clock()
-        c, t = client({"a": [llm.HTTPStatusError(400, "bad"), answer()], "b": [answer()]}, clock)
+        c, _ = client({"a": [llm.HTTPStatusError(400, "bad"), answer()], "b": [answer()]}, clock)
         c.chat([])
         self.assertEqual(c.chat([]).provider, "a")
 

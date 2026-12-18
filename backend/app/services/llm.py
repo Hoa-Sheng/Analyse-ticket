@@ -23,14 +23,13 @@ import json
 import logging
 import os
 import re
-import socket
 import sys
 import time
 import urllib.error
 import urllib.request
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Callable
 
 log = logging.getLogger(__name__)
 
@@ -207,7 +206,7 @@ class LLMClient:
                                 pause=error.status in PAUSE_STATUSES or error.status in (401, 403),
                                 retry_after=error.retry_after,
                                 bad_generation=error.status == 400 and "tool_use_failed" in error.body) from None
-        except (TimeoutError, socket.timeout):
+        except TimeoutError:
             raise ProviderError(provider.name, f"pas de réponse en {self.timeout_s:g} s", pause=True) from None
         except (urllib.error.URLError, OSError) as error:
             raise ProviderError(provider.name, f"injoignable ({error})", pause=True) from None
