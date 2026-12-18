@@ -15,6 +15,22 @@ const NAV_ITEMS = [
   { to: '/emails', label: 'Emails', exact: false, icon: 'M3 6h18v12H3zM3 7l9 7 9-7' },
   { to: '/pre-devis', label: 'Pré-devis', exact: false, icon: 'M6 3h9l4 4v14H6zM9 12h7M9 16h7' },
   { to: '/assistant', label: 'Assistant', exact: false, icon: 'M4 4h16v12H11l-5 4v-4H4z' },
+  // Sur téléphone, la barre du bas garde 5 liens : l'import se trouve depuis l'accueil.
+  {
+    to: '/importer',
+    label: 'Importer',
+    exact: false,
+    icon: 'M12 15V3M7 8l5-5 5 5M4 15v6h16v-6',
+    desktopOnly: true,
+  },
+  // Page pour la démonstration : sur ordinateur seulement, la barre du bas mobile garde 5 liens.
+  {
+    to: '/mesures',
+    label: 'Mesures',
+    exact: false,
+    icon: 'M4 20V10M10 20V4M16 20v-7M2 20h20',
+    desktopOnly: true,
+  },
 ]
 
 const main = ref<HTMLElement | null>(null)
@@ -83,7 +99,11 @@ watch(
         Ateliers Michel
       </p>
       <ul class="grid grid-cols-5 lg:block lg:px-3">
-        <li v-for="item in NAV_ITEMS" :key="item.to">
+        <li
+          v-for="item in NAV_ITEMS"
+          :key="item.to"
+          :class="{ 'hidden lg:block': 'desktopOnly' in item && item.desktopOnly }"
+        >
           <RouterLink
             :to="item.to"
             :exact-active-class="item.exact ? 'is-current' : ''"

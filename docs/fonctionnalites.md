@@ -62,7 +62,7 @@ Bruno modifie un tarif ou une règle par un formulaire, sans toucher au code.
 Classées de la plus utile à la moins prioritaire pour la semaine :
 
 1. **Banc d'évaluation des 10 questions** : comparer les réponses du copilote à celles obtenues avec le tableur collé dans un prompt. Le kit demande cette vérification.
-2. **Chronomètre du pré-devis** : mesurer le temps passé par devis dans l'application, pour le comparer aux 75 minutes actuelles.
+2. **Chronomètre du pré-devis** : mesurer le temps que met l'application pour passer des notes de chantier à la fiche chiffrée, à mettre en regard des 75 minutes d'un devis fait à la main.
 3. **Audit des anciens devis** : repasser les anciens devis au crible des règles pour détecter les TVA incohérentes.
 4. **Traçabilité des validations** : garder qui a validé quel pré-devis, avec quelle version des règles.
 5. **Brouillons de relance** : rédiger une relance pour chaque devis sans réponse, que Bruno relit et envoie.

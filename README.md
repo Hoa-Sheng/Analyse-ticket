@@ -69,7 +69,7 @@ Les échanges entre l'écran et l'API sont décrits dans `docs/api_contrat.md`.
 
 ## Mise en ligne
 
-Hébergement : Render, service web gratuit, à partir du `Dockerfile`. Les réglages sont dans `render.yaml` : sur Render, « New > Blueprint », choisir le dépôt, puis saisir les secrets demandés (`APP_PASSWORD`, `GROQ_API_KEY`, `GROQ_MODEL`, `NEO4J_URI`, `NEO4J_PASSWORD`). Adresse publique : `https://<à compléter>.onrender.com`.
+Hébergement : Render, service web gratuit, à partir du `Dockerfile`. Les réglages sont dans `render.yaml` : sur Render, « New > Blueprint », choisir le dépôt, puis saisir les secrets demandés (`APP_PASSWORD`, `GROQ_API_KEY`, `GROQ_MODEL`, `NEO4J_URI`, `NEO4J_USER`, `NEO4J_PASSWORD` : pour AuraDB, les valeurs du fichier d'identifiants, `NEO4J_USERNAME` allant dans `NEO4J_USER`). Adresse publique : `https://<à compléter>.onrender.com`.
 
 ```text
 navigateur → FastAPI (sert le site et /api) → SQLite de démo (db/local.db)
@@ -119,5 +119,7 @@ python -m unittest discover -s ingestion -v         # vérifie l'import
 Les valeurs de Bruno sont gardées telles quelles : le nettoyage et le chargement dans Neo4j et SQL viennent après. `data/extracted/` n'est pas versionné, chacun relance le script chez soi.
 
 Le script finit en erreur si un nombre de lignes ne correspond pas, ou si une facture ou un devis contient un champ `a_verifier` non vide.
+
+Les tests marchent aussi sans le pack ni Tesseract : GitHub les lance à chaque push et pull request. Ceux qui lisent les vraies sources sont alors sautés, donc lancer tous les tests chez soi avant de pousser.
 
 Limites : le lecteur de PDF ne convient qu'aux devis du pack, et la lecture des factures n'a été vérifiée que sur ses 6 scans.
