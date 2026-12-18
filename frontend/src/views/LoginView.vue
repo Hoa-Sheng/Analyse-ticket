@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { login, type Session } from '@/api'
 import BaseButton from '@/components/BaseButton.vue'
 import BasePanel from '@/components/BasePanel.vue'
+import BrandMark from '@/components/BrandMark.vue'
 import FormField from '@/components/FormField.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import StateBlock from '@/components/StateBlock.vue'
@@ -26,7 +27,8 @@ async function submit() {
 </script>
 
 <template>
-  <div class="mx-auto flex max-w-md flex-col gap-6">
+  <div class="mx-auto flex max-w-md flex-col gap-6 sm:pt-10">
+    <BrandMark class="bg-ardoise text-surface rounded-panel shadow-panel px-5 py-4" />
     <PageHeader title="Connexion" subtitle="Connecte-toi pour accéder aux tickets." />
     <BasePanel title="Tes identifiants">
       <form class="flex flex-col gap-4" @submit.prevent="submit">
