@@ -5,6 +5,8 @@ import sqlite3
 from app.main import create_app
 from fastapi.testclient import TestClient
 
+from tests.conftest import login
+
 
 def _todo_ids(client: TestClient) -> list[int]:
     return [t["ticket_id"] for t in client.get("/api/dashboard").json()["todo"]]
@@ -99,7 +101,7 @@ def test_interrupted_send_is_reported_and_not_sent_again(db_path, mails):
     conn.commit()
     conn.close()
     with TestClient(create_app()) as client:
-        email = client.get("/api/emails/12").json()
+        email = login(client).get("/api/emails/12").json()
     assert email["status"] == "echec"
     assert "interrompu" in email["error"]
     assert mails == []
