@@ -9,11 +9,18 @@ COPY frontend/ ./
 RUN npm run build
 
 FROM python:3.12-slim
+# Tesseract lit les factures scannées déposées dans « Importer », avec le modèle anglais comme en local.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends tesseract-ocr \
+ && rm -rf /var/lib/apt/lists/* \
+ && tesseract --list-langs 2>&1 | grep -qx eng
 WORKDIR /app
 COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 COPY backend/app backend/app
 COPY db/ db/
+# L'import des factures charge la lecture OCR de l'ingestion par son chemin (services/imports.py).
+COPY ingestion/import_sources.py ingestion/
 COPY --from=front /front/dist frontend/dist
 RUN useradd --system --no-create-home app && chown app /app/db
 USER app
