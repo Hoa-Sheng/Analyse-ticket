@@ -102,6 +102,47 @@ def test_note_ticket_vat_is_computed_once_bruno_answers(client, fake_llm):
     assert tva["mention"] == "Attestation de TVA à taux réduit à fournir."
 
 
+def test_complete_note_applies_pre_devis_tva_to_ticket(client, fake_llm, db_path):
+    fake_llm.content = json.dumps({
+        "client": "Famille Complete",
+        "chantier": {
+            "annee_construction": 1978,
+            "local_professionnel": False,
+            "etage_sans_ascenseur": False,
+        },
+        "items": [{
+            "description": "Baie 240 alu",
+            "room": "Salon",
+            "type": "baie",
+            "material": "alu",
+            "quantity": 1,
+            "width_cm": 240,
+            "depose_integrale": False,
+        }],
+        "to_clarify": [],
+        "off_quote": [],
+    })
+
+    response = client.post(
+        "/api/imports/notes",
+        json={"filename": "note_complete.txt", "text": "Famille Complete, maison de 1978, baie 240 alu."},
+    )
+    assert response.status_code == 201
+    ticket_id = response.json()["ticket_id"]
+
+    ticket = client.get(f"/api/tickets/{ticket_id}").json()
+    assert ticket["tva"]["rate_pct"]["value"] == 10
+    assert ticket["tva"]["rule_code"] == "DEMO-TVA-10"
+
+    conn = sqlite3.connect(db_path)
+    applied = conn.execute(
+        "SELECT rule_code, rate_pct FROM applied_rules WHERE ticket_id = ?",
+        (ticket_id,),
+    ).fetchone()
+    conn.close()
+    assert applied == ("DEMO-TVA-10", 10)
+
+
 def test_same_note_twice_creates_one_ticket(client, fake_llm):
     first = client.post("/api/imports/notes", json={"filename": "a.txt", "text": NOTE}).json()
     again = client.post("/api/imports/notes", json={"filename": "b.txt", "text": NOTE + "\n"})
