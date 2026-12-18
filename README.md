@@ -34,7 +34,7 @@ env\Scripts\python graph/load_graph.py             # produits et règles, dans N
 env\Scripts\python db/load_activity.py             # devis et planning, dans db/reel.db
 ```
 
-Pour l'ouvrir sur un téléphone du même Wi-Fi : `npm run dev -- --host`, puis l'adresse « Network » affichée. L'application n'a pas encore de mot de passe : à faire seulement sur un réseau de confiance.
+Pour l'ouvrir sur un téléphone du même Wi-Fi : `npm run dev -- --host`, puis l'adresse « Network » affichée. L'accès demande un compte (voir « Mise en ligne », « Se connecter »).
 
 ### Vérifier
 
@@ -54,7 +54,8 @@ Dans le fichier `.env` à la racine, ou en variables d'environnement, qui passen
 | `DATA_MODE`                               | `demo` ou `reel`, commande le bandeau                                                           | `demo`        |
 | `EMAIL_MODE`                              | `simulation` : aucun email ne part. `smtp` : refusé au démarrage tant qu'il n'est pas construit | `simulation`  |
 | `DEMO_TODAY`                              | Fixe la date du jour, seulement en mode `demo`                                                  | date réelle   |
-| `SMTP_ALLOWED_RECIPIENTS`, `APP_PASSWORD` | Exigés par le futur mode `smtp`                                                                 | vides         |
+| `APP_PASSWORD`                            | Mot de passe du compte `bruno`, créé par `db/seed_demo.py` quand la variable est renseignée    | vide          |
+| `SMTP_ALLOWED_RECIPIENTS`                 | Exigé par le futur mode `smtp`                                                                  | vide          |
 
 ### Limites actuelles
 
@@ -62,9 +63,45 @@ Dans le fichier `.env` à la racine, ou en variables d'environnement, qui passen
 - Les écrans Pré-devis et Assistant ont besoin de Neo4j démarré et d'une clé LLM dans `.env` (voir `.env.example`). Sans eux, le reste de l'application marche et ces deux écrans disent ce qui manque.
 - Un pré-devis n'est pas enregistré : il disparaît quand on ferme ou recharge la page.
 - Le taux de TVA affiché est enregistré avec les données. Si l'âge du logement, le local professionnel ou l'agencement change, il devient « À recalculer » : le calcul (`regles.py`) n'est pas encore branché.
-- L'accès n'est pas protégé : ne pas mettre en ligne.
+- L'accès demande un compte (table `accounts`). Sur l'hébergement gratuit, la base est recréée à chaque redémarrage (voir « Mise en ligne »).
 
 Les échanges entre l'écran et l'API sont décrits dans `docs/api_contrat.md`.
+
+## Mise en ligne
+
+Hébergement : Render, service web gratuit, à partir du `Dockerfile`. Les réglages sont dans `render.yaml` : sur Render, « New > Blueprint », choisir le dépôt, puis saisir les secrets demandés (`APP_PASSWORD`, `GROQ_API_KEY`, `GROQ_MODEL`, `NEO4J_URI`, `NEO4J_PASSWORD`). Adresse publique : `https://<à compléter>.onrender.com`.
+
+```text
+navigateur → FastAPI (sert le site et /api) → SQLite de démo (db/local.db)
+                                            → Neo4j AuraDB (produits, règles)
+                                            → Groq (LLM)
+```
+
+L'image construit le site (`frontend/dist`) puis lance une seule instance de l'API. Au démarrage, `db/seed_demo.py` recrée les 24 tickets inventés et le compte `bruno`.
+
+### Se connecter
+
+- En ligne : compte `bruno`, mot de passe = la variable `APP_PASSWORD` réglée dans Render.
+- En local, base existante : `env\Scripts\python db/create_account.py <login>` (demande le mot de passe).
+- En local, base de démonstration : mettre `APP_PASSWORD` dans `.env`, puis `env\Scripts\python db/seed_demo.py --reset`.
+
+### Parcours de démonstration
+
+Le minimum attendu est le tableau de bord et un module de connaissance (`docs/fonctionnalites.md`, « Minimum attendu »).
+
+1. Se connecter sur `/connexion`. Le tableau de bord (`/`) liste les actions du jour, les chiffres clés et les chantiers à venir.
+2. Ouvrir un chiffre ou une action : la liste **Tickets** (`/tickets`) s'ouvre filtrée. Ouvrir un ticket pour voir son historique.
+3. **Emails** (`/emails`) : relire un email en attente. Rien ne part, le mode est `simulation`.
+4. **Pré-devis** (`/pre-devis`) : coller des notes de chantier, lire la fiche chiffrée (règle, TVA, accord fournisseur).
+5. **Assistant** (`/assistant`) : poser une question au référentiel (par exemple le taux de TVA d'un produit).
+6. « Se déconnecter ».
+
+### Limites de l'hébergement gratuit
+
+- Render endort le service après un moment sans visite : la première requête met environ 50 s. L'ouvrir une minute avant la démonstration.
+- Neo4j AuraDB Free se met en pause après quelques jours sans activité : le reprendre depuis la console Aura, sinon Pré-devis et Assistant répondent « graphe indisponible ».
+- L'offre gratuite de Groq a un quota par minute : une réponse peut être lente ou refusée.
+- Les données de démonstration et les sessions sont recréées à chaque redémarrage. Une seule instance tourne, car les conversations de l'assistant sont en mémoire.
 
 ## Importer les sources de Bruno
 

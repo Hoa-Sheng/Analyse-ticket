@@ -30,6 +30,7 @@ Format FastAPI. Les erreurs métier ont un code stable et un message affichable 
 
 | HTTP | Quand |
 |---|---|
+| 401 | Pas de session (`non_connecte`) ou identifiants faux (`identifiants_invalides`) |
 | 404 | Ticket, email ou conversation inconnus (`conversation_inconnue` : expirée ou perdue au redémarrage) |
 | 409 | Action interdite dans l'état actuel, ou `version` périmée (`version_perimee`) |
 | 422 | Entrée invalide (liste d'erreurs standard de FastAPI) |
@@ -70,6 +71,18 @@ Un ticket passe à `envoye` de deux façons seulement : par l'envoi d'un email, 
 Total : 95 devis, soit les 98 lignes du fichier moins 3 lignes marquées « DOUBLON ». Ces 3 lignes ne deviennent pas des tickets et sont listées dans les données à vérifier. Le statut d'origine reste visible dans `source_status`.
 
 ## 3. Application et tableau de bord
+
+### Accès et comptes
+
+Sont publiques : `/api/auth/*`, `GET /api/meta` et `GET /api/sante`. Toutes les autres routes `/api` répondent 401 `non_connecte` sans session. La session est le cookie `session` (HttpOnly, 7 jours, `Secure` en https) posé par la connexion.
+
+| Route | Corps | Réponse |
+|---|---|---|
+| `POST /api/auth/login` | `{ "login", "password" }` | 200 `{ "login" }` et cookie `session` ; 401 `identifiants_invalides` |
+| `POST /api/auth/logout` | aucun | 200 `{}` |
+| `GET /api/auth/me` | aucun | 200 `{ "login" }` ; 401 `non_connecte` |
+
+Les comptes sont dans les tables SQL `accounts` et `sessions` (`db/schema.sql`). Côté écran : page `/connexion` et bouton « Se déconnecter ».
 
 ### `GET /api/meta`
 
