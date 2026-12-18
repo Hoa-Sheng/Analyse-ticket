@@ -69,7 +69,7 @@ export const MAPPING_LABELS = {
 export const CHANTIER_LABELS = {
   age_logement_ans: 'Âge du logement (ans)',
   local_professionnel: 'Local professionnel',
-  agencement_mobilier_pur: 'Agencement ou mobilier seul',
+  agencement_mobilier_pur: 'Agencement de mobilier pur',
   depose_integrale: 'Dépose intégrale',
   etage_sans_ascenseur: 'Étage sans ascenseur',
   hyper_centre_abf: 'Hyper-centre ou zone ABF',

@@ -81,7 +81,7 @@ def _agreement(days_left: int) -> dict:
     }  # fmt: skip
 
 
-PRODUCT = "{ref: $ref}"
+PRODUCT = "p.ref = $ref"
 
 
 @pytest.mark.parametrize("tool", ["fiche_produit", "taux_tva", "temps_pose"])

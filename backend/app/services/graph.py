@@ -4,9 +4,9 @@ Chaque outil lit le graphe, applique la logique de regles.py et renvoie un dicti
 sérialisable en JSON, avec les sources (feuille et ligne du classeur, texte réglementaire)
 pour que la réponse puisse les citer. Modèle du graphe : graph/ontologie.md.
 """
-import unicodedata
 from datetime import date
 
+from app.db.connection import fold
 from app.services import regles
 from app.services.llm import read_env
 
@@ -22,9 +22,26 @@ def natif(valeur):
     return valeur
 
 
-def normaliser(texte: str) -> str:
-    sans_accents = unicodedata.normalize("NFKD", texte or "").encode("ascii", "ignore").decode()
-    return sans_accents.lower()
+# Une seule requête par objet du référentiel : un produit ou tous ($ref nul), les règles
+# d'une catégorie ou de toutes ($categorie nulle).
+PRODUITS = """
+    MATCH (p:Produit)-[:APPARTIENT_A]->(c:Categorie), (p)-[:FOURNI_PAR]->(f:Fournisseur)
+    WHERE $ref IS NULL OR p.ref = $ref
+    OPTIONAL MATCH (p)-[:DOCUMENTE_PAR]->(sc:SourceCatalogue)
+    OPTIONAL MATCH (f)-[:A_NEGOCIE]->(a:AccordCadre)
+    OPTIONAL MATCH (p)-[e:EVALUE_POUR]->(r:Regle)
+    RETURN p {.*} AS produit, c.nom AS categorie, f {.*} AS fournisseur, sc.texte AS source_catalogue,
+           collect(DISTINCT a {.*}) AS accords, collect(DISTINCT e {.*, regle: r.code}) AS evaluations
+    ORDER BY produit.ref
+"""
+REGLES = """
+    MATCH (c:Categorie)<-[:S_APPLIQUE_A]-(r:Regle)
+    WHERE $categorie IS NULL OR c.nom = $categorie
+    OPTIONAL MATCH (r)-[:EXIGE]->(k:Condition)
+    OPTIONAL MATCH (r)-[:FONDEE_SUR]->(s:SourceReglementaire)
+    RETURN c.nom AS categorie, r {.*} AS regle, collect(DISTINCT k {.*}) AS conditions, s.texte AS source
+    ORDER BY categorie, regle.code
+"""
 
 
 class Graphe:
@@ -63,25 +80,11 @@ class Graphe:
     # ---------- Lectures ----------
 
     def _produit(self, ref: str) -> dict | None:
-        lignes = self._lire("""
-            MATCH (p:Produit {ref: $ref})-[:APPARTIENT_A]->(c:Categorie)
-            MATCH (p)-[:FOURNI_PAR]->(f:Fournisseur)
-            OPTIONAL MATCH (p)-[:DOCUMENTE_PAR]->(sc:SourceCatalogue)
-            OPTIONAL MATCH (f)-[:A_NEGOCIE]->(a:AccordCadre)
-            OPTIONAL MATCH (p)-[e:EVALUE_POUR]->(r:Regle)
-            RETURN p {.*} AS produit, c.nom AS categorie, f {.*} AS fournisseur, sc.texte AS source_catalogue,
-                   collect(DISTINCT a {.*}) AS accords, collect(DISTINCT e {.*, regle: r.code}) AS evaluations
-            """, ref=ref)
+        lignes = self._lire(PRODUITS, ref=ref)
         return lignes[0] if lignes else None
 
     def _regles_categorie(self, categorie: str) -> list[dict]:
-        return self._lire("""
-            MATCH (:Categorie {nom: $categorie})<-[:S_APPLIQUE_A]-(r:Regle)
-            OPTIONAL MATCH (r)-[:EXIGE]->(k:Condition)
-            OPTIONAL MATCH (r)-[:FONDEE_SUR]->(s:SourceReglementaire)
-            RETURN r {.*} AS regle, collect(DISTINCT k {.*}) AS conditions, s.texte AS source
-            ORDER BY regle.code
-            """, categorie=categorie)
+        return [{k: v for k, v in l.items() if k != "categorie"} for l in self._lire(REGLES, categorie=categorie)]
 
     def _introuvable(self, ref: str) -> dict:
         return {"erreur": f"Produit « {ref} » introuvable dans le référentiel.",
@@ -93,22 +96,8 @@ class Graphe:
         produits : [{produit, categorie, fournisseur, source_catalogue, accords, evaluations}]
         regles_par_categorie : {categorie: [{regle, conditions, source}]}
         """
-        produits = self._lire("""
-            MATCH (p:Produit)-[:APPARTIENT_A]->(c:Categorie), (p)-[:FOURNI_PAR]->(f:Fournisseur)
-            OPTIONAL MATCH (p)-[:DOCUMENTE_PAR]->(sc:SourceCatalogue)
-            OPTIONAL MATCH (f)-[:A_NEGOCIE]->(a:AccordCadre)
-            OPTIONAL MATCH (p)-[e:EVALUE_POUR]->(r:Regle)
-            RETURN p {.*} AS produit, c.nom AS categorie, f {.*} AS fournisseur, sc.texte AS source_catalogue,
-                   collect(DISTINCT a {.*}) AS accords, collect(DISTINCT e {.*, regle: r.code}) AS evaluations
-            ORDER BY produit.ref
-            """)
-        lignes = self._lire("""
-            MATCH (c:Categorie)<-[:S_APPLIQUE_A]-(r:Regle)
-            OPTIONAL MATCH (r)-[:EXIGE]->(k:Condition)
-            OPTIONAL MATCH (r)-[:FONDEE_SUR]->(s:SourceReglementaire)
-            RETURN c.nom AS categorie, r {.*} AS regle, collect(DISTINCT k {.*}) AS conditions, s.texte AS source
-            ORDER BY categorie, regle.code
-            """)
+        produits = self._lire(PRODUITS, ref=None)
+        lignes = self._lire(REGLES, categorie=None)
         par_categorie: dict[str, list[dict]] = {}
         for l in lignes:
             par_categorie.setdefault(l.pop("categorie"), []).append(l)
@@ -125,10 +114,10 @@ class Graphe:
                    p.mesure_thermique AS mesure_thermique
             ORDER BY p.ref
             """)
-        mots = [m for m in normaliser(recherche).replace("-", " ").split() if len(m) > 1]
+        mots = [m for m in fold(recherche).replace("-", " ").split() if len(m) > 1]
         scores = []
         for p in produits:
-            texte = normaliser(" ".join(str(p[k]) for k in ("ref", "designation", "categorie", "fournisseur")))
+            texte = fold(" ".join(str(p[k]) for k in ("ref", "designation", "categorie", "fournisseur")))
             texte = texte.replace("-", " ")
             score = sum(m in texte for m in mots)
             if score:

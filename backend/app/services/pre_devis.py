@@ -25,9 +25,11 @@ from pathlib import Path
 if __package__ in (None, ""):   # lancé comme script : rendre le paquet « app » importable
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
+from app.db.connection import fold
 from app.schemas.pre_devis import Chantier, Extraction, Item, nouvel_id
 from app.services import llm, regles
-from app.services.graph import Graphe, normaliser
+from app.services.graph import Graphe
+from app.services.missing import manque
 from app.services.regles import arrondi, dec
 
 PROMPT = Path(__file__).resolve().parents[1] / "prompts" / "extraction_notes.md"
@@ -47,7 +49,7 @@ class ExtractionInvalide(Exception):
 
 def connu(valeur, information: str, raw: str | None = None) -> dict:
     """Valeur au format Connu<T> du contrat : value, raw, missing (null si la valeur est connue)."""
-    return {"value": valeur, "raw": raw, "missing": None if valeur is not None else regles.manque(information)}
+    return {"value": valeur, "raw": raw, "missing": None if valeur is not None else manque(information)}
 
 
 def alerte(niveau: str, code: str, texte: str) -> dict:
@@ -69,7 +71,7 @@ def extraire(notes: str, client: llm.LLMClient) -> Extraction:
 # ---------- 2. Candidats ----------
 
 def materiau_produit(produit: dict, categorie: str) -> str | None:
-    texte = normaliser(f"{categorie} {produit['designation']}")
+    texte = fold(f"{categorie} {produit['designation']}")
     for materiau, mots in (("alu", ["alu"]), ("pvc", ["pvc"]), ("bois", ["bois", "chene", "meleze"])):
         if any(m in texte for m in mots):
             return materiau
@@ -77,7 +79,7 @@ def materiau_produit(produit: dict, categorie: str) -> str | None:
 
 
 def vantaux_produit(produit: dict) -> int | None:
-    texte = normaliser(produit["designation"])
+    texte = fold(produit["designation"])
     for n in range(1, 5):
         if f"{n} vantaux" in texte or f"{n} vantail" in texte:
             return n
@@ -85,7 +87,7 @@ def vantaux_produit(produit: dict) -> int | None:
 
 
 def motorisation_produit(produit: dict) -> str | None:
-    texte = normaliser(produit["designation"])
+    texte = fold(produit["designation"])
     if "solaire" in texte:
         return "solaire"
     if "motoris" in texte or "elec" in texte:
@@ -123,7 +125,7 @@ def classer(item: Item, produit_lu: dict) -> tuple[int, list[str], list[str]]:
         else:
             score -= 3
             ecarts.append(f"{materiau or 'Matériau inconnu'} au lieu de {item.material} demandé")
-    est_porte_fenetre = "porte-fenetre" in normaliser(produit["designation"])
+    est_porte_fenetre = "porte-fenetre" in fold(produit["designation"])
     if item.type == "porte_fenetre":
         score += 2 if est_porte_fenetre else -2
         (atouts if est_porte_fenetre else ecarts).append(
@@ -147,8 +149,8 @@ def classer(item: Item, produit_lu: dict) -> tuple[int, list[str], list[str]]:
         else:
             score -= 2
             ecarts.append(f"Motorisation {motorisation or 'absente'} au lieu de {item.motorisation}")
-    precisions = normaliser(" ".join(item.details + [item.description]))
-    if any(mot in precisions for mot in normaliser(fournisseur).replace("/", " ").split() if len(mot) > 3):
+    precisions = fold(" ".join(item.details + [item.description]))
+    if any(mot in precisions for mot in fold(fournisseur).replace("/", " ").split() if len(mot) > 3):
         score += 1
         atouts.append(f"Marque demandée ({fournisseur})")
     texte_dim, proche = comparer_dimensions(item, produit)

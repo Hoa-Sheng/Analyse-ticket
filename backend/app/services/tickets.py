@@ -8,7 +8,7 @@ from typing import Any
 from app.clock import now_iso, today
 from app.db import emails as emails_db
 from app.db import tickets as db
-from app.db.connection import transaction
+from app.db.connection import from_db_bool, to_db_bool, transaction
 from app.errors import fail
 from app.schemas.pre_devis import Extraction
 from app.schemas.tickets import TicketPatch
@@ -16,6 +16,7 @@ from app.services import emails
 from app.services import missing as miss
 from app.services.graph import Graphe
 from app.services.pre_devis import chiffrer, tva_du_devis
+from app.services.regles import arrondi
 from app.services.text import fmt_eur, fmt_pct
 
 # Étapes permises par PATCH. `envoye` n'est jamais permis depuis a_valider : seul l'envoi d'un email y mène.
@@ -37,8 +38,6 @@ ALLOWED: dict[str, list[str]] = {
     "accepte": ["en_cours"],
     "refuse": ["en_cours"],
 }
-CHANTIER = tuple(miss.CHANTIER_FIELDS)
-BOOL_FIELDS = CHANTIER[1:]
 STEP_LABELS = {
     "a_clarifier": "À clarifier",
     "a_faire": "À faire",
@@ -190,18 +189,14 @@ def _load(conn: sqlite3.Connection, ticket_id: int) -> sqlite3.Row:
     return row
 
 
-def _bool(value: int | None) -> bool | None:
-    return None if value is None else bool(value)
-
-
 def get_ticket(conn: sqlite3.Connection, ticket_id: int) -> dict[str, Any]:
     row = _load(conn, ticket_id)
     extras = db.extra_missing(conn, [ticket_id])[ticket_id]
     raws = _chantier_raw(row)
     chantier = {}
-    for f in CHANTIER:
-        value = row[f] if f == "age_logement_ans" else _bool(row[f])
-        chantier[f] = miss.known(value, raws.get(f), miss.missing_chantier(f))
+    for f in miss.CHANTIER_FIELDS:
+        value = row[f] if f == "age_logement_ans" else from_db_bool(row[f])
+        chantier[f] = miss.known(value, raws.get(f), miss.manque(f))
     return {
         **_resume(row, extras),
         "chantier": chantier,
@@ -270,9 +265,8 @@ def _tva_recalculee(
     from neo4j.exceptions import DriverError, Neo4jError
 
     # Les colonnes du ticket font foi : elles portent les réponses de Bruno.
-    chantier = {f: sets.get(f, row[f]) for f in ("local_professionnel", "etage_sans_ascenseur", "hyper_centre_abf")}
-    chantier = {f: _bool(v) for f, v in chantier.items()}
-    chantier["age_logement_ans"] = sets.get("age_logement_ans", row["age_logement_ans"])
+    chantier = {f: sets.get(f, row[f]) for f in miss.CHANTIER_FIELDS}
+    chantier = {f: v if f == "age_logement_ans" else from_db_bool(v) for f, v in chantier.items()}
     refs = {line["rank"]: line["product_ref"] for line in db.lines(conn, row["id"])}
     choix = {item["id"]: refs[rank] for rank, item in enumerate(extraction["items"], 1) if refs.get(rank)}
     try:
@@ -317,7 +311,7 @@ def patch_ticket(
         if body.chantier is not None:
             for f in body.chantier.model_fields_set:
                 new = getattr(body.chantier, f)
-                new_db = new if f == "age_logement_ans" or new is None else int(new)
+                new_db = new if f == "age_logement_ans" else to_db_bool(new)
                 if new_db != row[f]:
                     sets[f] = new_db
                     tva_input_changed |= f in miss.TVA_FIELDS
@@ -335,7 +329,7 @@ def patch_ticket(
                     raws[f] = shown
                     notes.append(("chantier", f"{miss.CHANTIER_LABELS[f]} : {shown}."))
             sets["chantier_raw"] = json.dumps(raws)
-        amount = None if body.amount_ht is None else round(body.amount_ht, 2)
+        amount = None if body.amount_ht is None else arrondi(body.amount_ht)
         if amount is not None and amount != row["amount_ht"]:
             sets["amount_ht"] = amount
             old = "inconnu" if row["amount_ht"] is None else fmt_eur(row["amount_ht"])

@@ -9,39 +9,9 @@ Logique à trois valeurs : True (vrai), False (faux), None (inconnu).
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 
+from app.services.missing import manque
+
 AGENCEMENT = "Agencement sur mesure"
-
-OUI_NON = [{"label": "Oui", "value": True}, {"label": "Non", "value": False}]
-
-# Ce qu'il faut demander à Bruno quand une information manque (phase 1, §3.6), au format
-# « missing » de docs/api_contrat.md §1 : raison, question, type de saisie et choix possibles.
-MANQUES = {
-    "age_logement_ans": ("L'âge du logement n'est pas connu.", "Quel est l'âge du logement, en années ?",
-                         "nombre", []),
-    "local_professionnel": ("On ne sait pas si c'est un logement ou un local professionnel.",
-                            "S'agit-il d'un logement ou d'un local professionnel ?", "choix",
-                            [{"label": "Logement (habitation)", "value": False},
-                             {"label": "Local professionnel", "value": True}]),
-    "agencement_mobilier_pur": ("On ne sait pas s'il s'agit d'un agencement mobilier pur.",
-                                "S'agit-il d'un agencement mobilier pur (dressing, meuble sur mesure) ?", "choix", OUI_NON),
-    "depose_integrale": ("La majoration de dépose dépend de cette information.",
-                         "Faut-il déposer intégralement l'ancien dormant ?", "choix", OUI_NON),
-    "etage_sans_ascenseur": ("La majoration d'accès dépend de cette information.",
-                             "Le chantier est-il au 2e étage ou plus, sans ascenseur ?", "choix", OUI_NON),
-    "hyper_centre_abf": ("La majoration hyper-centre / ABF dépend de cette information.",
-                         "Le chantier est-il en hyper-centre piéton ou en zone ABF ?", "choix", OUI_NON),
-    "client": ("Le nom du client n'est pas dans les notes.", "Quel est le nom du client ?", "texte", []),
-    "quantite": ("La quantité n'est pas précisée dans les notes ; 1 est retenu en attendant.",
-                 "Combien d'ouvrages identiques faut-il prévoir ?", "nombre", []),
-    "sw": ("Le facteur solaire Sw du produit n'est pas dans le catalogue ; la TVA à 5,5 % en dépend.",
-           "Quel est le facteur solaire Sw du produit, entre 0 et 1 (fiche technique du fournisseur) ?", "nombre", []),
-}
-
-
-def manque(information: str) -> dict:
-    raison, question, saisie, choix = MANQUES.get(information, (f"{information} n'est pas connu.", information,
-                                                                "texte", []))
-    return {"information": information, "reason": raison, "question": question, "input": saisie, "choices": choix}
 
 
 def source_classeur(feuille: str | None, ligne: int | None) -> dict:
