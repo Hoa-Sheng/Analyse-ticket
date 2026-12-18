@@ -10,7 +10,7 @@ export default defineConfig({
   workers: 1,
   use: {
     baseURL: LIVE_URL ?? LOCAL_URL,
-    channel: 'msedge',
+    channel: process.env.PLAYWRIGHT_CHANNEL ?? 'msedge',
     locale: 'fr-FR',
     trace: 'retain-on-failure',
   },

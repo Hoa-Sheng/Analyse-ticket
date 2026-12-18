@@ -60,7 +60,7 @@ function onPick() {
 <template>
   <div
     class="rounded-panel flex min-h-40 flex-col items-center justify-center gap-3 border-2 border-dashed p-6 text-center transition-colors"
-    :class="over ? 'border-cordeau bg-cordeau-pale' : 'border-ardoise-claire bg-craie'"
+    :class="over ? 'border-cordeau bg-cordeau-pale' : 'border-trait-fort bg-craie'"
     data-testid="drop-zone"
     @dragenter.prevent="onEnter"
     @dragover.prevent
@@ -82,7 +82,7 @@ function onPick() {
     <p class="font-bold">{{ over ? 'Lâche les fichiers ici' : 'Glisse les fichiers ici' }}</p>
     <p class="text-ardoise-claire">ou</p>
     <label
-      class="bg-surface text-ardoise border-ardoise-claire hover:bg-craie min-h-touch-lg rounded-control lg:min-h-touch inline-flex cursor-pointer items-center justify-center border px-4 text-base font-bold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-cordeau"
+      class="btn btn-secondary has-[:focus-visible]:outline-cordeau cursor-pointer has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2"
       :class="{ 'pointer-events-none opacity-60': disabled }"
     >
       Choisir des fichiers

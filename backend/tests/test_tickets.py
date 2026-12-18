@@ -198,17 +198,12 @@ def test_sort_and_pagination(client):
 def test_dashboard_matches_filtered_lists(client):
     d = client.get("/api/dashboard").json()
     figures = {f["key"]: f for f in d["figures"]}
-    assert set(figures) == {
-        "devis_a_faire",
-        "devis_en_cours",
-        "envoyes_sans_reponse",
-        "montant_en_attente",
-    }
+    assert set(figures) == {"devis_en_cours", "taux_signature", "montant_en_attente"}
     for f in d["figures"]:
         listed = client.get(f"/api/tickets?{query(f['filter'])}&page_size=100").json()
         if f["unit"] == "devis":
             assert f["value"]["value"] == listed["total"]
-        else:
+        elif f["unit"] == "eur":
             amounts = [
                 i["amount_ht"]["value"]
                 for i in listed["items"]
@@ -216,7 +211,7 @@ def test_dashboard_matches_filtered_lists(client):
             ]
             assert f["value"]["value"] == pytest.approx(sum(amounts))
             assert f["note"] and "Doublons possibles" in f["note"]
-    assert figures["devis_a_faire"]["value"]["value"] == 3
+    assert figures["devis_en_cours"]["value"]["value"] == 11
     assert figures["montant_en_attente"]["value"]["value"] == pytest.approx(
         1420 + 2150 + 1980 + 2380 + 1425 + 2150
     )

@@ -15,6 +15,7 @@ from app.db.connection import transaction
 from app.errors import fail
 from app.services import mailer, text
 from app.services import missing as miss
+from app.services.regles import arrondi
 
 log = logging.getLogger("app.emails")
 
@@ -422,7 +423,7 @@ def cancel_email(
 
 def _same_amount(a: float | None, b: float | None) -> bool:
     return (a is None and b is None) or (
-        a is not None and b is not None and round(a, 2) == round(b, 2)
+        a is not None and b is not None and arrondi(a) == arrondi(b)
     )
 
 

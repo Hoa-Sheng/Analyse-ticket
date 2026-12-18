@@ -12,6 +12,7 @@ import {
 import BasePanel from '@/components/BasePanel.vue'
 import DropZone from '@/components/DropZone.vue'
 import ErrorBlock from '@/components/ErrorBlock.vue'
+import ImportResult, { type ImportStatus } from '@/components/ImportResult.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import { usePageTitle } from '@/composables/usePageTitle'
 import { formatAmount, formatDate, formatRate } from '@/utils/format'
@@ -24,29 +25,13 @@ const IMAGE_MAX_BYTES = 8 * 1024 * 1024
 const NOTE_FORMATS = ['.txt', '.md', 'text/plain']
 const INVOICE_FORMATS = ['.jpg', '.jpeg', '.png', 'image/jpeg', 'image/png']
 
-type Status = 'attente' | 'en_cours' | 'ok' | 'deja' | 'erreur'
 interface Result {
   key: number
   name: string
-  status: Status
+  status: ImportStatus
   message: string
   note?: NoteImported
   invoice?: SupplierInvoice
-}
-
-const STATUS_LABELS: Record<Status, string> = {
-  attente: 'En attente',
-  en_cours: 'Lecture…',
-  ok: 'Importé',
-  deja: 'Déjà importé',
-  erreur: 'Échec',
-}
-const STATUS_CLASSES: Record<Status, string> = {
-  attente: 'bg-ardoise-pale text-ardoise',
-  en_cours: 'bg-cordeau-pale text-cordeau',
-  ok: 'bg-vert-pale text-vert',
-  deja: 'bg-chene-pale text-chene',
-  erreur: 'bg-crayon-pale text-crayon',
 }
 
 let nextKey = 0
@@ -169,7 +154,7 @@ const money = (value: number | null) => (value === null ? 'illisible' : formatAm
 
     <div class="grid gap-6 lg:grid-cols-2">
       <BasePanel title="Notes de chantier">
-        <div class="flex flex-col gap-4 p-4">
+        <div class="flex flex-col gap-4">
           <p class="max-w-prose">
             Chaque note devient un nouveau devis, avec les ouvrages lus et les questions qu’elle
             laisse ouvertes. La note est gardée avec le devis.
@@ -181,38 +166,33 @@ const money = (value: number | null) => (value === null ? 'illisible' : formatAm
             @files="onNotes"
           />
           <ul v-if="notes.length" class="divide-trait flex flex-col divide-y" aria-live="polite">
-            <li v-for="item in notes" :key="item.key" class="flex flex-col gap-1 py-3">
-              <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <span class="font-bold break-all">{{ item.name }}</span>
-                <span
-                  class="rounded-control px-2 text-sm font-bold"
-                  :class="STATUS_CLASSES[item.status]"
-                  >{{ STATUS_LABELS[item.status] }}</span
-                >
-              </div>
-              <p v-if="item.message">{{ item.message }}</p>
+            <ImportResult
+              v-for="item in notes"
+              :key="item.key"
+              :name="item.name"
+              :status="item.status"
+              :message="item.message"
+            >
               <template v-if="item.note">
                 <p>
-                  <RouterLink
-                    :to="`/tickets/${item.note.ticket_id}`"
-                    class="text-cordeau font-bold underline"
+                  <RouterLink :to="`/tickets/${item.note.ticket_id}`" class="link"
                     >Devis {{ item.note.reference }}</RouterLink
                   >
                   · {{ item.note.client ?? 'Client à préciser' }} · {{ item.note.subject }}
                 </p>
                 <p class="text-ardoise-claire">
-                  {{ plural(item.note.lines, 'ouvrage') }}, {{ item.note.lines_priced }} chiffré{{
-                    item.note.lines_priced > 1 ? 's' : ''
-                  }}, {{ plural(item.note.questions, 'question') }} à poser.
+                  {{ plural(item.note.lines, 'ouvrage') }},
+                  {{ plural(item.note.lines_priced, 'chiffré') }},
+                  {{ plural(item.note.questions, 'question') }} à poser.
                 </p>
               </template>
-            </li>
+            </ImportResult>
           </ul>
         </div>
       </BasePanel>
 
       <BasePanel title="Factures fournisseurs">
-        <div class="flex flex-col gap-4 p-4">
+        <div class="flex flex-col gap-4">
           <p class="max-w-prose">
             Chaque scan est lu par OCR, sans LLM. Les montants sont gardés tels qu’ils sont lus ;
             les lectures douteuses sont signalées à vérifier.
@@ -224,16 +204,13 @@ const money = (value: number | null) => (value === null ? 'illisible' : formatAm
             @files="onInvoices"
           />
           <ul v-if="invoices.length" class="divide-trait flex flex-col divide-y" aria-live="polite">
-            <li v-for="item in invoices" :key="item.key" class="flex flex-col gap-1 py-3">
-              <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <span class="font-bold break-all">{{ item.name }}</span>
-                <span
-                  class="rounded-control px-2 text-sm font-bold"
-                  :class="STATUS_CLASSES[item.status]"
-                  >{{ STATUS_LABELS[item.status] }}</span
-                >
-              </div>
-              <p v-if="item.message">{{ item.message }}</p>
+            <ImportResult
+              v-for="item in invoices"
+              :key="item.key"
+              :name="item.name"
+              :status="item.status"
+              :message="item.message"
+            >
               <p v-if="item.invoice">
                 {{ item.invoice.supplier ?? 'Fournisseur illisible' }} · n°
                 {{ item.invoice.number ?? '?' }} · {{ money(item.invoice.total_ht) }} HT
@@ -241,7 +218,7 @@ const money = (value: number | null) => (value === null ? 'illisible' : formatAm
                   · {{ plural(item.invoice.to_check.length, 'lecture') }} à vérifier</span
                 >
               </p>
-            </li>
+            </ImportResult>
           </ul>
         </div>
       </BasePanel>
@@ -264,16 +241,12 @@ const money = (value: number | null) => (value === null ? 'illisible' : formatAm
                 invoice.invoice_date ? formatDate(invoice.invoice_date) : 'date illisible'
               }}</span>
               <span class="tabular">{{ money(invoice.total_ht) }} HT</span>
-              <span
-                v-if="invoice.to_check.length"
-                class="bg-chene-pale text-chene rounded-control px-2 text-sm font-bold"
+              <span v-if="invoice.to_check.length" class="badge bg-chene-pale text-chene"
                 >{{ plural(invoice.to_check.length, 'lecture') }} à vérifier</span
               >
-              <span
-                v-if="invoice.mention"
-                class="bg-ardoise-pale rounded-control px-2 text-sm font-bold"
-                >{{ invoice.mention }}</span
-              >
+              <span v-if="invoice.mention" class="badge bg-ardoise-pale">{{
+                invoice.mention
+              }}</span>
             </summary>
             <div class="flex flex-col gap-3 px-4 pb-4">
               <p class="text-ardoise-claire text-sm">Fichier : {{ invoice.filename }}</p>

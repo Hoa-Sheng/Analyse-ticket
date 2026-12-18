@@ -14,9 +14,9 @@ withDefaults(
 defineSlots<{ action?(): unknown }>()
 
 const KIND_CLASSES = {
-  loading: 'border-trait bg-surface',
-  empty: 'border-trait bg-surface',
-  error: 'border-crayon bg-crayon-pale',
+  loading: 'panel',
+  empty: 'panel',
+  error: 'rounded-panel border-crayon bg-crayon-pale border',
 } as const
 </script>
 
@@ -24,12 +24,12 @@ const KIND_CLASSES = {
   <section
     :role="kind === 'error' ? 'alert' : kind === 'loading' ? 'status' : undefined"
     :aria-busy="kind === 'loading' || undefined"
-    :class="flat ? '' : ['rounded-panel border p-4', KIND_CLASSES[kind]]"
+    :class="flat ? '' : ['p-4', KIND_CLASSES[kind]]"
   >
     <div class="flex items-start gap-3">
       <svg
         v-if="kind === 'loading'"
-        class="mt-0.5 size-6 shrink-0 animate-spin"
+        class="text-cordeau mt-0.5 size-6 shrink-0 animate-spin"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"

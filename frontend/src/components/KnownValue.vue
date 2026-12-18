@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { Known } from '@/api/types'
-import { formatAmount, formatDate, formatRate } from '@/utils/format'
+import { formatAmount, formatDate, formatNumber, formatRate } from '@/utils/format'
 import MissingValue from './MissingValue.vue'
 
 const props = defineProps<{
@@ -21,7 +21,7 @@ const text = computed(() => {
   const n = Number(value)
   if (props.kind === 'amount') return props.bare ? formatAmount(n) : `${formatAmount(n)} HT`
   if (props.kind === 'rate') return formatRate(n)
-  return n.toLocaleString('fr-FR')
+  return formatNumber(n)
 })
 </script>
 

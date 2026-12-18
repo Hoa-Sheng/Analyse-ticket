@@ -33,7 +33,7 @@ import {
   MAPPING_LABELS,
   STEP_ACTION_LABELS,
 } from '@/constants/labels'
-import { formatAmount, formatDateTime, formatOverdue } from '@/utils/format'
+import { formatAmount, formatDateTime, formatNumber, formatOverdue } from '@/utils/format'
 
 const props = defineProps<{ id: string }>()
 const router = useRouter()
@@ -216,12 +216,7 @@ const chantierKeys = Object.keys(CHANTIER_LABELS) as (keyof Chantier)[]
     text="Il a peut-être été supprimé, ou le lien est faux."
   >
     <template #action>
-      <RouterLink
-        to="/tickets"
-        class="text-cordeau min-h-touch inline-flex items-center font-bold underline"
-      >
-        Voir les tickets
-      </RouterLink>
+      <RouterLink to="/tickets" class="link-touch"> Voir les tickets </RouterLink>
     </template>
   </StateBlock>
   <ErrorBlock
@@ -233,12 +228,7 @@ const chantierKeys = Object.keys(CHANTIER_LABELS) as (keyof Chantier)[]
   <div v-else-if="t" class="flex flex-col gap-4">
     <PageHeader :title="t.client.name" :subtitle="t.subject">
       <template #back>
-        <RouterLink
-          :to="listLink"
-          class="text-cordeau min-h-touch inline-flex items-center font-bold underline"
-        >
-          Tous les tickets
-        </RouterLink>
+        <RouterLink :to="listLink" class="link-touch"> Tous les tickets </RouterLink>
       </template>
       <template #meta>
         <StepBadge :step="t.step" />
@@ -254,7 +244,7 @@ const chantierKeys = Object.keys(CHANTIER_LABELS) as (keyof Chantier)[]
           <button
             v-if="canCorrect && t.amount_ht.value !== null"
             type="button"
-            class="text-cordeau min-h-touch px-1 font-bold underline"
+            class="link min-h-touch px-1"
             :aria-expanded="editing === 'montant_ht'"
             @click="editing = editing === 'montant_ht' ? null : 'montant_ht'"
           >
@@ -317,7 +307,7 @@ const chantierKeys = Object.keys(CHANTIER_LABELS) as (keyof Chantier)[]
                 <RouterLink
                   v-else-if="gesture.type === 'open'"
                   :to="`/emails/${gesture.emailId}`"
-                  class="bg-cordeau text-surface rounded-control min-h-touch-lg border-cordeau hover:bg-cordeau-fonce inline-flex items-center justify-center border px-5 font-bold sm:self-start"
+                  class="btn btn-primary sm:self-start"
                 >
                   Relire l’email en cours
                 </RouterLink>
@@ -419,7 +409,7 @@ const chantierKeys = Object.keys(CHANTIER_LABELS) as (keyof Chantier)[]
                 <span>
                   Quantité
                   <span v-if="line.quantity !== null" class="tabular">{{
-                    line.quantity.toLocaleString('fr-FR')
+                    formatNumber(line.quantity)
                   }}</span>
                   <span v-else class="text-chene font-bold">inconnue</span>
                 </span>
@@ -470,7 +460,7 @@ const chantierKeys = Object.keys(CHANTIER_LABELS) as (keyof Chantier)[]
                 <button
                   v-if="canCorrect && !isAsked(key)"
                   type="button"
-                  class="text-cordeau min-h-touch px-1 font-bold underline"
+                  class="link min-h-touch px-1"
                   :aria-label="`${editLabel(key)} : ${CHANTIER_LABELS[key]}`"
                   :aria-expanded="editing === key"
                   @click="editing = editing === key ? null : key"
@@ -519,7 +509,7 @@ const chantierKeys = Object.keys(CHANTIER_LABELS) as (keyof Chantier)[]
               <RouterLink
                 v-if="h.email_id"
                 :to="`/emails/${h.email_id}`"
-                class="text-cordeau min-h-touch inline-flex items-center font-bold underline sm:ml-2"
+                class="link-touch sm:ml-2"
               >
                 Voir l’email
               </RouterLink>

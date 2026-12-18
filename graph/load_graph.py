@@ -10,7 +10,6 @@ Prérequis :
 Le chargement est rejouable : il remplace le référentiel déjà présent sans créer de doublon.
 Il ne touche qu'aux types de nœuds et de relations du référentiel.
 """
-import os
 import sys
 from pathlib import Path
 
@@ -18,18 +17,14 @@ import referentiel as ref
 
 ROOT = Path(__file__).resolve().parent.parent
 SCHEMA = Path(__file__).resolve().parent / "schema.cypher"
+sys.path.insert(0, str(ROOT / "backend"))   # même lecture du .env que l'API
+
+from app.services.llm import read_env as read_env_file
 
 
 def read_env() -> dict[str, str]:
     """Variables NEO4J_* : environnement d'abord, puis fichier .env (jamais versionné)."""
-    values = {}
-    env_file = ROOT / ".env"
-    if env_file.exists():
-        for line in env_file.read_text(encoding="utf-8").splitlines():
-            name, sep, value = line.partition("=")
-            if sep and not line.lstrip().startswith("#"):
-                values[name.strip()] = value.strip().strip('"').strip("'")
-    values |= {k: v for k, v in os.environ.items() if k.startswith("NEO4J_")}
+    values = read_env_file(ROOT / ".env")
     missing = [k for k in ("NEO4J_URI", "NEO4J_PASSWORD") if not values.get(k)]
     if missing:
         raise SystemExit(f"Variables manquantes : {', '.join(missing)} (voir .env.example)")

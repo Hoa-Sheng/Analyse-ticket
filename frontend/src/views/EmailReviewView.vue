@@ -129,11 +129,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnClose))
     text="Il a peut-être été supprimé, ou le lien est faux."
   >
     <template #action>
-      <RouterLink
-        to="/emails"
-        class="text-cordeau min-h-touch inline-flex items-center font-bold underline"
-        >Voir les emails</RouterLink
-      >
+      <RouterLink to="/emails" class="link-touch">Voir les emails</RouterLink>
     </template>
   </StateBlock>
   <ErrorBlock v-else-if="r.loadError.value" :message="r.loadError.value.message" @retry="r.load" />
@@ -145,10 +141,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnClose))
     <div class="flex flex-col gap-6 lg:col-span-2">
       <PageHeader :title="EMAIL_KIND_LABELS[r.email.value.kind]">
         <template #back>
-          <RouterLink
-            :to="`/tickets/${r.email.value.ticket_id}`"
-            class="text-cordeau min-h-touch inline-flex items-center font-bold underline"
-          >
+          <RouterLink :to="`/tickets/${r.email.value.ticket_id}`" class="link-touch">
             Voir le ticket
           </RouterLink>
         </template>
@@ -198,11 +191,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnClose))
         :text="`${r.actionError.value.message} Ta saisie est gardée.`"
       />
 
-      <div
-        v-if="verdict"
-        class="rounded-control flex flex-col gap-1 border-l-4 p-3"
-        :class="VERDICT_STYLES[verdict.tone]"
-      >
+      <div v-if="verdict" class="callout flex flex-col gap-1" :class="VERDICT_STYLES[verdict.tone]">
         <p class="font-bold">{{ verdict.title }}</p>
         <p>{{ verdict.text }}</p>
         <ul v-if="r.alerts.value.length" class="flex flex-col gap-1 pt-1">
@@ -217,7 +206,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnClose))
       <p
         v-if="r.validationCancelled.value"
         role="status"
-        class="border-chene bg-chene-pale rounded-control border-l-4 p-3 font-bold"
+        class="callout border-chene bg-chene-pale font-bold"
       >
         Tu as modifié un email validé : la validation est annulée. Valide-le à nouveau avant de
         l’envoyer.
@@ -234,12 +223,12 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnClose))
             </div>
             <div class="flex flex-col sm:flex-row sm:gap-4">
               <dt class="text-ardoise-claire sm:w-28 sm:shrink-0">Objet</dt>
-              <dd class="font-bold break-words">{{ r.email.value.subject }}</dd>
+              <dd class="font-bold">{{ r.email.value.subject }}</dd>
             </div>
           </div>
           <div class="p-4">
             <dt class="sr-only">Message</dt>
-            <dd class="break-words whitespace-pre-wrap">{{ r.email.value.body }}</dd>
+            <dd class="whitespace-pre-wrap">{{ r.email.value.body }}</dd>
           </div>
         </dl>
         <template v-else>
@@ -335,7 +324,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnClose))
 
       <div
         v-if="r.primary.value"
-        class="bg-craie border-ardoise sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] -mx-4 -mb-2 border-t-2 px-4 py-3 lg:static lg:m-0 lg:bg-surface lg:border-trait lg:rounded-b-panel lg:border lg:p-4"
+        class="bg-craie border-ardoise sticky-bottom -mx-4 -mb-2 border-t-2 px-4 py-3 lg:static lg:m-0 lg:bg-surface lg:border-trait lg:rounded-b-panel lg:shadow-panel lg:border lg:p-4"
       >
         <BaseButton
           v-if="r.primary.value === 'save'"

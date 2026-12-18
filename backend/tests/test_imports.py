@@ -5,7 +5,7 @@ import json
 import sqlite3
 
 import pytest
-from app.api.deps import get_graphe, get_llm
+from app.api.deps import get_graphe, get_llm, graphe_si_besoin
 from app.services import imports
 
 from tests.test_pre_devis_api import FakeGraph, FakeLlm
@@ -87,6 +87,19 @@ def test_note_becomes_a_ticket_with_its_questions_and_is_kept(client, fake_llm, 
     conn.close()
     assert row == ("note_99.txt", NOTE)
     assert "À clarifier : Couleur des volets non précisée" in history
+
+
+def test_note_ticket_vat_is_computed_once_bruno_answers(client, fake_llm):
+    client.app.dependency_overrides[graphe_si_besoin] = lambda: FakeGraph
+    created = client.post("/api/imports/notes", json={"filename": "n.txt", "text": NOTE}).json()
+    url = f"/api/tickets/{created['ticket_id']}"
+    ticket = client.get(url).json()
+    assert ticket["tva"]["rate_pct"]["value"] is None   # local professionnel inconnu : rien n'est deviné
+    reply = client.patch(url, json={"version": ticket["version"], "chantier": {"local_professionnel": False}})
+    tva = reply.json()["tva"]
+    # Maison de 1978, habitation : DEMO-TVA-10 pour la baie comme pour les volets.
+    assert (tva["rate_pct"]["value"], tva["rule_code"], tva["origin"]) == (10, "DEMO-TVA-10", "calcul")
+    assert tva["mention"] == "Attestation de TVA à taux réduit à fournir."
 
 
 def test_same_note_twice_creates_one_ticket(client, fake_llm):

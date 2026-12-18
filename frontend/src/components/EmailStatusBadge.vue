@@ -14,10 +14,7 @@ const STYLES: Record<EmailStatus, string> = {
 </script>
 
 <template>
-  <span
-    class="rounded-badge inline-flex min-h-6 items-center border px-2 text-xs font-bold whitespace-nowrap"
-    :class="STYLES[status]"
-  >
+  <span class="badge" :class="STYLES[status]">
     {{ EMAIL_STATUS_LABELS[status] }}
   </span>
 </template>

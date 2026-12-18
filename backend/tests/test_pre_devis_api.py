@@ -6,8 +6,11 @@ from types import SimpleNamespace
 
 import pytest
 from app.api.deps import get_graphe, get_llm
+from app.db.connection import fold
+from app.schemas.pre_devis import Chantier
 from app.services import llm, regles
 from app.services.agent import executer
+from app.services.pre_devis import contexte_de
 
 CONDITIONS = {
     "local_professionnel": ("Local professionnel", "local_professionnel", "=", True),
@@ -301,3 +304,14 @@ def test_malformed_tool_call_does_not_crash():
     assert reply.tool_calls[0].arguments == {}
     graph = SimpleNamespace(taux_tva=lambda ref, chantier: chantier.items())
     assert "erreur" in executer(graph, "taux_tva", {"ref": "P", "chantier": "maison"})
+
+
+def test_agencement_answer_reaches_the_vat_rules():
+    """Bruno répond « non » sur un ticket : la règle ne doit plus supposer un agencement pur."""
+    chantier = Chantier.model_validate({"agencement_mobilier_pur": "non"})
+    contexte, _ = contexte_de(chantier, date(2026, 12, 17))
+    assert regles.contexte_chantier(contexte, regles.AGENCEMENT)["agencement_mobilier_pur"] is False
+
+
+def test_ligatures_are_folded():
+    assert fold("Œil-de-Bœuf") == fold("oeil de boeuf".replace(" ", "-")) == "oeil-de-boeuf"

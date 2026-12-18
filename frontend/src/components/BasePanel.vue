@@ -15,14 +15,20 @@ const id = useId()
 </script>
 
 <template>
-  <section :aria-labelledby="id" class="bg-surface border-trait rounded-panel border">
+  <section :aria-labelledby="id" class="panel">
     <h2 v-if="titleHidden" :id="id" class="sr-only">{{ title }}</h2>
     <div
       v-else
-      class="border-trait flex min-h-12 flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b px-4 py-2"
+      class="border-trait flex min-h-12 flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b px-4 py-2.5"
     >
-      <h2 :id="id" class="text-lg font-bold">{{ title }}</h2>
-      <span v-if="count !== undefined" class="tabular text-ardoise-claire">{{ count }}</span>
+      <div class="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
+        <h2 :id="id" class="min-w-0 text-lg font-bold">{{ title }}</h2>
+        <span
+          v-if="count !== undefined"
+          class="tabular bg-ardoise-pale rounded-full px-2 text-xs leading-6 font-bold"
+          >{{ count }}</span
+        >
+      </div>
       <slot name="actions" />
     </div>
     <div :class="{ 'p-4': !flush }"><slot /></div>

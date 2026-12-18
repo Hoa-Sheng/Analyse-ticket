@@ -11,11 +11,21 @@ from app.config import REPO_ROOT, get_settings
 SCHEMA_PATH = REPO_ROOT / "db" / "schema.sql"
 
 
+def to_db_bool(value: bool | None) -> int | None:
+    """Oui/non vers SQLite (1/0) ; inconnu reste NULL."""
+    return None if value is None else int(value)
+
+
+def from_db_bool(value: int | None) -> bool | None:
+    return None if value is None else bool(value)
+
+
 def fold(text: str | None) -> str | None:
     """Texte sans accents ni majuscules, pour que « helene » trouve « Hélène »."""
     if text is None:
         return None
-    decomposed = unicodedata.normalize("NFKD", text.casefold())
+    # « œ » et « æ » ne se décomposent pas : « bœuf » doit trouver « boeuf ».
+    decomposed = unicodedata.normalize("NFKD", text.casefold().replace("œ", "oe").replace("æ", "ae"))
     return "".join(c for c in decomposed if not unicodedata.combining(c))
 
 

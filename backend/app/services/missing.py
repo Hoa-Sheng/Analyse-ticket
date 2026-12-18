@@ -4,41 +4,78 @@ from typing import Any
 
 YES_NO = [{"label": "Oui", "value": True}, {"label": "Non", "value": False}]
 
-# champ -> (type de saisie, raison, question)
-CHANTIER_FIELDS: dict[str, tuple[str, str, str]] = {
+# Chaque question n'est écrite qu'ici : pré-devis, tickets et emails la reprennent.
+# information -> (raison, question, type de saisie, choix)
+QUESTIONS: dict[str, tuple[str, str, str, list[dict[str, Any]]]] = {
     "age_logement_ans": (
-        "nombre",
         "L'âge du logement n'est pas connu.",
         "Quel est l'âge du logement, en années ?",
+        "nombre",
+        [],
     ),
     "local_professionnel": (
+        "On ne sait pas si c'est un logement ou un local professionnel.",
+        "S'agit-il d'un logement ou d'un local professionnel ?",
         "choix",
-        "On ne sait pas s'il s'agit d'un local professionnel.",
-        "Les travaux concernent-ils un local professionnel ?",
+        [
+            {"label": "Logement (habitation)", "value": False},
+            {"label": "Local professionnel", "value": True},
+        ],
     ),
     "agencement_mobilier_pur": (
+        "On ne sait pas s'il s'agit d'un agencement mobilier pur.",
+        "S'agit-il d'un agencement mobilier pur (dressing, meuble sur mesure) ?",
         "choix",
-        "On ne sait pas s'il s'agit d'un agencement de mobilier pur.",
-        "S'agit-il d'un agencement de mobilier pur (dressing, meuble sur mesure) ?",
+        YES_NO,
     ),
     "depose_integrale": (
+        "La majoration de dépose dépend de cette information.",
+        "Faut-il déposer intégralement l'ancien dormant ?",
         "choix",
-        "On ne sait pas si la dépose est intégrale.",
-        "La dépose est-elle intégrale ?",
+        YES_NO,
     ),
     "etage_sans_ascenseur": (
+        "La majoration d'accès dépend de cette information.",
+        "Le chantier est-il au 2e étage ou plus, sans ascenseur ?",
         "choix",
-        "On ne sait pas si le chantier est à l'étage sans ascenseur.",
-        "Le chantier est-il à l'étage sans ascenseur ?",
+        YES_NO,
     ),
     "hyper_centre_abf": (
+        "La majoration hyper-centre / ABF dépend de cette information.",
+        "Le chantier est-il en hyper-centre piéton ou en zone ABF ?",
         "choix",
-        "On ne sait pas si le chantier est en hyper-centre ou en zone ABF.",
-        "Le chantier est-il en hyper-centre ou en zone ABF ?",
+        YES_NO,
+    ),
+    "client": (
+        "Le nom du client n'est pas dans les notes.",
+        "Quel est le nom du client ?",
+        "texte",
+        [],
+    ),
+    "quantite": (
+        "La quantité n'est pas précisée dans les notes ; 1 est retenu en attendant.",
+        "Combien d'ouvrages identiques faut-il prévoir ?",
+        "nombre",
+        [],
+    ),
+    "sw": (
+        "Le facteur solaire Sw du produit n'est pas dans le catalogue ; la TVA à 5,5 % en dépend.",
+        "Quel est le facteur solaire Sw du produit, entre 0 et 1 (fiche technique du fournisseur) ?",
+        "nombre",
+        [],
     ),
 }
+# Informations du chantier, colonnes du ticket : l'âge (un nombre), puis des oui/non.
+CHANTIER_FIELDS = (
+    "age_logement_ans",
+    "local_professionnel",
+    "agencement_mobilier_pur",
+    "depose_integrale",
+    "etage_sans_ascenseur",
+    "hyper_centre_abf",
+)
 CHANTIER_LABELS = {
-    "age_logement_ans": "Âge du logement en années",
+    "age_logement_ans": "Âge du logement (ans)",
     "local_professionnel": "Local professionnel",
     "agencement_mobilier_pur": "Agencement de mobilier pur",
     "depose_integrale": "Dépose intégrale",
@@ -49,14 +86,17 @@ CHANTIER_LABELS = {
 TVA_FIELDS = ("age_logement_ans", "local_professionnel", "agencement_mobilier_pur")
 
 
-def missing_chantier(field: str) -> dict[str, Any]:
-    kind, reason, question = CHANTIER_FIELDS[field]
+def manque(information: str) -> dict[str, Any]:
+    """Question à poser à Bruno pour une information inconnue, au format `missing` du contrat."""
+    reason, question, kind, choices = QUESTIONS.get(
+        information, (f"{information} n'est pas connu.", information, "texte", [])
+    )
     return {
-        "information": field,
+        "information": information,
         "reason": reason,
         "question": question,
         "input": kind,
-        "choices": YES_NO if kind == "choix" else [],
+        "choices": choices,
     }
 
 
@@ -64,7 +104,7 @@ def client_questions(ticket: Any) -> list[dict[str, Any]]:
     """Ce que le client peut dire : son logement et ses travaux. Ni le prix, ni une caractéristique de produit."""
     if ticket["tva_known"]:
         return []
-    return [missing_chantier(f) for f in TVA_FIELDS if ticket[f] is None]
+    return [manque(f) for f in TVA_FIELDS if ticket[f] is None]
 
 
 MISSING_AMOUNT = {

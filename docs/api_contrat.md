@@ -97,10 +97,19 @@ Les comptes sont dans les tables SQL `accounts` et `sessions` (`db/schema.sql`).
 | Champ | Contenu |
 |---|---|
 | `todo` | Actions triées par urgence : `kind` (`email_a_valider`, `devis_a_faire`, `info_manquante`, `relance_en_retard`), `ticket_id`, `email_id` ou `null`, `title`, `detail`, `since_days` ou `null`, `action_label` |
-| `figures` | Chiffres clés : `key` (`devis_a_faire`, `devis_en_cours`, `envoyes_sans_reponse`, `montant_en_attente`), `label`, `value` en `Connu<number>`, `unit` (`devis` ou `eur`), `note` ou `null`, `filter` (paramètres de `GET /api/tickets`) |
+| `figures` | Les trois chiffres clés, dans cet ordre : `key` (`devis_en_cours`, `taux_signature`, `montant_en_attente`), `label`, `value` en `Connu<number>`, `unit` (`devis`, `pct` ou `eur`), `note` ou `null`, `filter` (paramètres de `GET /api/tickets`) |
 | `steps` | Nombre de tickets à chaque étape, pour le graphique : `step`, `count`, `filter`. Toujours les huit étapes, dans l'ordre du §2, même à zéro. Leur somme est le nombre total de tickets |
+| `revenue_by_month` | Chiffre d'affaires prévisionnel : `items` (`month` au format `2026-11`, `signed` et `awaiting` en euros HT) et `note` ou `null` |
 | `upcoming_jobs` | `items` (`week`, `day`, `team`, `client`, `place`, `work`, `planned_hours`) et `empty_reason`, rempli si la liste est vide |
 | `data_issues` | `kind` (`doublon`, `date`, `montant`, `tva`, `statut`), `label`, `count`, `filter` |
+
+Les chiffres clés :
+
+- `devis_en_cours` : devis aux étapes `a_faire`, `en_cours`, `info_manquante` et `a_valider`. `note` liste ces étapes.
+- `taux_signature` : devis `accepte` sur devis `accepte` ou `refuse`, en %, arrondi à l'unité. `note` donne la base (« 3 signés sur 4 décidés. »). Inconnu, avec sa raison, tant qu'aucun devis n'est signé ni refusé.
+- `montant_en_attente` : somme des montants HT des devis `envoye`. Les montants inconnus ne sont pas comptés et `note` dit combien. Inconnu si aucun montant n'est connu.
+
+`revenue_by_month` range les devis `accepte` (`signed`) et `envoye` (`awaiting`) par mois de la **date du devis**, pas de la date d'envoi. Un devis dont le montant ou la date est inconnu n'est compté dans aucun mois : `note` dit combien, et combien de doublons possibles sont comptés. Les mois vont du premier au dernier mois qui a un devis compté, sans trou : un mois sans devis vaut 0. `items` est vide si aucun devis n'est compté.
 
 Une relance est en retard quand un devis est à l'étape `envoye` depuis plus de 10 jours (`docs/fonctionnalites.md`, §4). Sans date d'envoi connue, la date du devis est utilisée et `note` le dit. Une relance envoyée remet le compteur à zéro : le ticket revient dans `todo` 10 jours plus tard. De même, une demande d'information envoyée retire le ticket de `todo` pendant 10 jours, ou jusqu'à ce que Bruno saisisse une réponse. Un ticket apparaît une seule fois dans `todo` : si un email attend ou a échoué, c'est lui l'action. Un devis « À valider » sans email en attente y reste, avec `email_id` à `null`.
 
