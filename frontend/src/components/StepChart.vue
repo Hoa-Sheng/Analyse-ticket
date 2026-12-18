@@ -1,36 +1,41 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { StepCount } from '@/api/types'
-import { STEP_LABELS } from '@/constants/labels'
+import type { Step, StepCount } from '@/api/types'
+import BarRow from '@/components/BarRow.vue'
+import { JOURNEY_STEPS, STEP_LABELS } from '@/constants/labels'
 import { filterToRouteQuery } from '@/utils/ticketFilters'
 
 const props = defineProps<{ steps: StepCount[] }>()
 // La plus longue barre prend toute la place ; les autres sont à l'échelle, depuis zéro.
 const max = computed(() => Math.max(1, ...props.steps.map((s) => s.count)))
+const groups = computed(() => [
+  { title: 'Le parcours', steps: props.steps.filter((s) => JOURNEY_STEPS.includes(s.step)) },
+  { title: 'Hors parcours', steps: props.steps.filter((s) => !JOURNEY_STEPS.includes(s.step)) },
+])
+// Même couleur que dans le chiffre d'affaires : vert pour signé, bleu pour le parcours, gris à part.
+const fill = (step: Step) =>
+  step === 'accepte'
+    ? 'fill-vert'
+    : JOURNEY_STEPS.includes(step)
+      ? 'fill-cordeau'
+      : 'fill-ardoise-claire'
 </script>
 
 <template>
-  <ul class="@container py-2">
-    <li v-for="s in steps" :key="s.step">
-      <RouterLink
-        :to="{ name: 'tickets', query: filterToRouteQuery(s.filter) }"
-        class="hover:bg-craie min-h-touch flex flex-wrap items-center justify-between gap-x-3 px-4 @xs:grid @xs:grid-cols-[8rem_1fr_2rem] lg:min-h-9"
-      >
-        <span>{{ STEP_LABELS[s.step] }}</span>
-        <!-- Sans place, il reste le nom et le nombre : la barre ne fait que les illustrer. -->
-        <span
-          class="border-ardoise-claire hidden items-center self-stretch border-l @xs:flex"
-          aria-hidden="true"
-        >
-          <span
-            class="bg-cordeau h-3 rounded-r-sm"
-            :style="{ width: `${(s.count / max) * 100}%` }"
-          />
-        </span>
-        <span class="tabular text-right font-bold"
-          >{{ s.count }}<span class="sr-only"> devis</span></span
-        >
-      </RouterLink>
-    </li>
-  </ul>
+  <div class="pb-2">
+    <section v-for="group in groups" :key="group.title" :aria-label="group.title">
+      <h3 class="text-ardoise-vive px-4 pt-3 font-bold">{{ group.title }}</h3>
+      <ul>
+        <li v-for="s in group.steps" :key="s.step">
+          <BarRow
+            :label="STEP_LABELS[s.step]"
+            :ratio="s.count / max"
+            :fill="fill(s.step)"
+            :to="{ name: 'tickets', query: filterToRouteQuery(s.filter) }"
+            >{{ s.count }}<span class="sr-only"> devis</span></BarRow
+          >
+        </li>
+      </ul>
+    </section>
+  </div>
 </template>

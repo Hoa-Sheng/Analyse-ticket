@@ -196,7 +196,7 @@ test('clavier seul : la confirmation se ferme avec Échap et rend le focus', asy
 test('9. le graphique des étapes dit le même nombre que la liste', async ({ page }) => {
   await page.goto('/')
   await ready(page)
-  const chart = page.getByRole('region', { name: 'Où en sont les devis' })
+  const chart = page.getByRole('region', { name: 'Avancement des devis' })
   const row = chart.getByRole('link', { name: /^Accepté/ })
   const count = Number((await row.innerText()).match(/\d+/)?.[0])
   expect(count).toBeGreaterThan(0)
