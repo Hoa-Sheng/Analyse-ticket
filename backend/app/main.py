@@ -7,7 +7,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from app.api import erreurs
-from app.api.routes import assistant, dashboard, devis, emails, meta, tickets
+from app.api.routes import assistant, dashboard, devis, emails, imports, meta, tickets
 from app.config import check_startup, get_settings
 from app.db.connection import connect, init_db
 from app.services.assistant import Conversations
@@ -51,7 +51,7 @@ def create_app() -> FastAPI:
             },
         )
 
-    for module in (meta, dashboard, tickets, emails, devis, assistant):
+    for module in (meta, dashboard, tickets, emails, devis, assistant, imports):
         app.include_router(module.router, prefix="/api")
     return app
 

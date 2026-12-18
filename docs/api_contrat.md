@@ -1,6 +1,6 @@
 # Contrat d'API : gestion des tickets
 
-> Version 0.2, à relire par Hoa et Noah : pré-devis (§7), précisions sur l'assistant (§6), règles des tickets et des emails en attente (§3 à §5), remarques de Noah (§8). Le front (`frontend/src/api/`) et le back (`backend/app/api/routes/`) suivent ce document. Tout changement se fait d'abord ici.
+> Version 0.2, à relire par Hoa et Noah : pré-devis (§7), précisions sur l'assistant (§6), règles des tickets et des emails en attente (§3 à §5), imports par glisser-déposer (§8), remarques de Noah (§9). Le front (`frontend/src/api/`) et le back (`backend/app/api/routes/`) suivent ce document. Tout changement se fait d'abord ici.
 
 ## 1. Règles communes
 
@@ -195,7 +195,7 @@ La réponse peut prendre plus d'une minute quand le quota par minute est atteint
 
 ## 7. Pré-devis
 
-Bruno colle ou dicte ses notes de chantier et obtient une fiche chiffrée en brouillon. Le LLM ne fait que structurer les notes ; le serveur trouve les produits candidats, la TVA, la pose et les montants. Rien n'est enregistré ni envoyé : la validation et le passage en ticket sont à définir (§8).
+Bruno colle ou dicte ses notes de chantier et obtient une fiche chiffrée en brouillon. Le LLM ne fait que structurer les notes ; le serveur trouve les produits candidats, la TVA, la pose et les montants. Rien n'est enregistré ni envoyé : la validation et le passage en ticket sont à définir (§9). Une note déposée dans l'écran « Importer » devient, elle, un ticket (§8).
 
 ### `POST /api/pre-devis`
 
@@ -258,7 +258,53 @@ Chaque ligne liste **tous** les produits du catalogue du bon type, du plus perti
 
 Prix HT d'une ligne = (prix de vente de base HT + temps de pose majoré × taux horaire) × quantité. Tout est calculé en décimal exact. Le montant HT de chaque ligne est arrondi **une seule fois** au centime (0,5 vers le haut), et le total HT est la somme des lignes arrondies. La TVA est calculée **une fois par taux**, sur le total HT de ce taux (`tva_by_rate` : `rate_pct`, `base_ht`, `amount`). Le `tva_amount` d'un candidat est indicatif : il sert à comparer les candidats. Les remises fournisseur ne sont pas appliquées tant que Q6 n'est pas tranchée.
 
-## 8. Points à confirmer
+## 8. Imports par glisser-déposer
+
+Bruno dépose des fichiers dans l'écran « Importer ». Chaque fichier est envoyé seul, en JSON (pas de `multipart`). Un fichier déjà importé (même contenu) est refusé avec 409 `deja_importe`, qui donne l'`id` existant.
+
+### `POST /api/imports/notes`
+
+```json
+{ "filename": "note_01.txt", "text": "visite Gaudin 14/10\nsalon : baie 240 alu..." }
+```
+
+Le LLM lit la note comme pour le pré-devis (une requête). Le serveur crée un ticket à l'étape `info_manquante` tant que la note laisse des questions ou des points à clarifier (`a_faire` sinon ; jamais `a_clarifier`, réservé aux devis dont l'étape d'origine est inconnue), daté du jour de l'application, référence `NC-<année>-<n°>`, avec ses lignes (produit proposé : `mapping_status` `a_valider`) et les informations du chantier lues dans la note ; ce qu'elle ne dit pas reste `null`, donc à demander. Le client est rattaché à un client existant de même nom, sinon créé (« Client à préciser » si la note n'en nomme pas). La note brute est gardée dans `site_notes` ; les points à clarifier et les infos hors devis vont dans l'historique.
+
+Réponse 201 :
+
+```json
+{ "ticket_id": 25, "reference": "NC-2026-001", "step": "info_manquante", "client": "Famille Gaudin", "subject": "Baie 240 alu (+ 1 autre)",
+  "lines": 2, "lines_priced": 0, "questions": 4, "to_clarify": ["Couleur des volets"] }
+```
+
+`text` : 1 à 10 000 caractères. Erreurs : 409 `deja_importe` (avec `ticket_id`), 422, 429 `quota_atteint`, 502 `extraction_illisible`, 503 `llm_indisponible` ou `graphe_indisponible`.
+
+### `POST /api/imports/factures`
+
+```json
+{ "filename": "scan_DOC_20260156.jpg", "content_base64": "/9j/4AAQ..." }
+```
+
+Image JPEG ou PNG, 8 Mo au plus, lue par l'OCR de l'ingestion (Tesseract, sans LLM) et enregistrée dans `supplier_invoices` et `supplier_invoice_lines`. Les valeurs sont celles lues sur l'image : rien n'est corrigé. `to_check` liste les lectures douteuses ; une quantité déduite du total HT a `quantity_computed: true`. Réponse 201 : une `Facture`.
+
+Erreurs : 409 `deja_importe` (avec `invoice_id`), 415 `format_non_pris_en_charge`, 422 `fichier_illisible`, 503 `ocr_indisponible` (Tesseract absent du serveur).
+
+### `GET /api/imports/factures`
+
+Les factures importées, les plus récentes d'abord.
+
+### `Facture`
+
+| Champ | Contenu |
+|---|---|
+| `id`, `filename`, `imported_at` | Identifiant, nom du fichier déposé, date d'import |
+| `number`, `supplier`, `invoice_date`, `client` | Lus sur la facture ; `invoice_date` en `AAAA-MM-JJ`, `null` si illisible |
+| `total_ht`, `tva_pct`, `tva_amount`, `total_ttc` | Montants lus, `null` si illisibles |
+| `mention` | Mention ajoutée à la main sur la facture (« PAYÉ »...), sinon `null` |
+| `to_check` | Lectures douteuses, en texte ; vide si tout concorde |
+| `lines` | `rank`, `product_ref`, `label`, `quantity`, `quantity_raw` (texte lu), `quantity_computed`, `unit_price_ht` |
+
+## 9. Points à confirmer
 
 - Deux devis à l'étape « Envoyé » peuvent être le même (« doublon ? ») : ils comptent tous les deux dans le montant en attente, avec une `note`.
 - Les montants du suivi sont lus comme HT (hypothèse H11 de `graph/ontologie.md`).

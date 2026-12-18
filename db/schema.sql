@@ -115,6 +115,51 @@ CREATE TABLE IF NOT EXISTS jobs (
     planned_hours REAL NOT NULL
 );
 
+-- Note de chantier déposée dans l'application : le texte brut, et le devis créé à partir d'elle.
+-- fingerprint : empreinte du texte, pour ne pas créer deux devis avec la même note.
+CREATE TABLE IF NOT EXISTS site_notes (
+    id INTEGER PRIMARY KEY,
+    ticket_id INTEGER NOT NULL REFERENCES tickets (id),
+    filename TEXT NOT NULL,
+    text TEXT NOT NULL,
+    fingerprint TEXT NOT NULL UNIQUE,
+    imported_at TEXT NOT NULL
+);
+
+-- Facture fournisseur scannée, lue par OCR. Les valeurs sont celles lues sur l'image ;
+-- to_check liste les lectures douteuses (JSON), raw_text garde les deux lectures de l'OCR.
+CREATE TABLE IF NOT EXISTS supplier_invoices (
+    id INTEGER PRIMARY KEY,
+    filename TEXT NOT NULL,
+    fingerprint TEXT NOT NULL UNIQUE,
+    number TEXT,
+    supplier TEXT,
+    address TEXT,
+    invoice_date TEXT,
+    client TEXT,
+    total_ht REAL,
+    tva_pct REAL,
+    tva_amount REAL,
+    total_ttc REAL,
+    mention TEXT,
+    to_check TEXT NOT NULL DEFAULT '[]',
+    raw_text TEXT NOT NULL DEFAULT '{}',
+    imported_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS supplier_invoice_lines (
+    id INTEGER PRIMARY KEY,
+    invoice_id INTEGER NOT NULL REFERENCES supplier_invoices (id),
+    rank INTEGER NOT NULL,
+    product_ref TEXT,
+    label TEXT NOT NULL,
+    quantity INTEGER,
+    quantity_raw TEXT,
+    quantity_computed INTEGER NOT NULL DEFAULT 0,
+    unit_price_ht REAL
+);
+
 CREATE INDEX IF NOT EXISTS idx_tickets_step ON tickets (step);
 CREATE INDEX IF NOT EXISTS idx_emails_ticket ON emails (ticket_id);
 CREATE INDEX IF NOT EXISTS idx_history_ticket ON ticket_history (ticket_id);
+CREATE INDEX IF NOT EXISTS idx_invoice_lines_invoice ON supplier_invoice_lines (invoice_id);
