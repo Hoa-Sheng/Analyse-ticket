@@ -1,7 +1,8 @@
 """Assistant de docs/api_contrat.md §6 : conversation, sources et informations manquantes.
 
 Les conversations sont gardées en mémoire (perdues au redémarrage) en attendant la base SQL.
-Les sources et les informations manquantes viennent des résultats des outils, jamais du texte du LLM.
+Le LLM renvoie sa réponse et les sources qu'il cite séparément (agent.lire_reponse). Une source
+n'est gardée que si un outil l'a renvoyée ; les informations manquantes viennent des outils seuls.
 """
 import threading
 import time
@@ -68,6 +69,23 @@ def sources_des_outils(trace: list[dict]) -> list[dict]:
     return list(trouvees.values())
 
 
+def choisir_sources(trace: list[dict], citees: list[str]) -> list[dict]:
+    """Sources citées par le LLM, seulement si un outil les a bien renvoyées.
+
+    Une source citée qu'aucun outil n'a donnée est écartée : le LLM ne peut pas en inventer.
+    S'il n'en cite aucune de valable, toutes celles des outils sont gardées, pour ne pas
+    perdre la traçabilité.
+    """
+    des_outils = sources_des_outils(trace)
+    par_label = {s["label"].strip().casefold(): s for s in des_outils}
+    retenues: dict[str, dict] = {}
+    for label in citees:
+        source = par_label.get(label.strip().casefold())
+        if source:
+            retenues.setdefault(source["label"], source)
+    return list(retenues.values()) or des_outils
+
+
 def manques_des_outils(trace: list[dict]) -> list[dict]:
     """Informations encore manquantes : dernier résultat de chaque outil pour chaque produit."""
     derniers = {(a["outil"], a["arguments"].get("ref")): a["resultat"] for a in trace}
@@ -87,7 +105,7 @@ def poser(question: str, conversation_id: str | None, client: llm.LLMClient, gra
         "conversation_id": conversations.ecrire(conversation_id, reponse.historique),
         "status": "info_manquante" if manques else "repondu",
         "answer": reponse.texte,
-        "sources": sources_des_outils(reponse.outils),
+        "sources": choisir_sources(reponse.outils, reponse.sources_citees),
         "missing": manques,
         "provider": reponse.fournisseur,
     }

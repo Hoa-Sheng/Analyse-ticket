@@ -177,7 +177,7 @@ Garanties du serveur :
 | `conversation_id` | À renvoyer pour continuer la conversation |
 | `status` | `repondu` ou `info_manquante` |
 | `answer` | Texte de la réponse |
-| `sources` | `label`, `sheet` ou `null`, `row` ou `null`. Elles viennent des résultats des outils, pas du texte du LLM. |
+| `sources` | `label`, `sheet` ou `null`, `row` ou `null`. Le LLM donne à part, par son outil `repondre`, les sources qu'il cite : seules celles qu'un outil a renvoyées sont gardées. S'il n'en cite aucune de valable, toutes celles des outils sont données. `answer` ne contient pas de ligne « Sources ». |
 | `missing` | Informations à demander, au format `missing` du §1, avec leurs choix |
 | `provider` | Fournisseur LLM utilisé |
 

@@ -49,6 +49,10 @@ NO_KEY = {"ollama"}
 # (HTTP 403, code 1010) : on en envoie un générique.
 USER_AGENT = "analyse-ticket/0.1"
 
+# Appel d'outil mal formé par le modèle (Groq : HTTP 400 « tool_use_failed ») : le même fournisseur
+# est réessayé à ces températures, car à température 0 il referait le même appel cassé.
+RETRY_TEMPERATURES = (0.4, 0.8)
+
 # Erreurs qui mettent un fournisseur en pause : il ne répond plus, ou refuse pour un moment.
 PAUSE_STATUSES = {408, 409, 429, 500, 502, 503, 504}
 
@@ -79,9 +83,11 @@ class Reply:
 
 
 class ProviderError(Exception):
-    def __init__(self, provider: str, reason: str, pause: bool, retry_after: float | None = None):
+    def __init__(self, provider: str, reason: str, pause: bool, retry_after: float | None = None,
+                 bad_generation: bool = False):
         super().__init__(f"{provider} : {reason}")
         self.provider, self.reason, self.pause, self.retry_after = provider, reason, pause, retry_after
+        self.bad_generation = bad_generation   # le modèle a mal écrit sa réponse : un nouvel essai peut passer
 
 
 class AllProvidersFailed(Exception):
@@ -161,7 +167,7 @@ class LLMClient:
         errors = []
         for provider in ready or self.providers:
             try:
-                reply = self._call(provider, messages, tools, temperature, json_output)
+                reply = self._call_with_retries(provider, messages, tools, temperature, json_output)
             except ProviderError as error:
                 errors.append(error)
                 if error.pause:
@@ -171,6 +177,19 @@ class LLMClient:
             self.paused_until.pop(provider.name, None)
             return reply
         raise AllProvidersFailed(errors)
+
+    def _call_with_retries(self, provider: Provider, messages, tools, temperature, json_output) -> Reply:
+        """Réessaie le même fournisseur quand le modèle a mal formé sa réponse (appel d'outil cassé)."""
+        temperatures = [temperature] + [t for t in RETRY_TEMPERATURES if t > temperature]
+        for i, temp in enumerate(temperatures):
+            try:
+                return self._call(provider, messages, tools, temp, json_output)
+            except ProviderError as error:
+                if not error.bad_generation or i == len(temperatures) - 1:
+                    raise
+                log.warning("LLM %s : réponse mal formée, nouvel essai à température %g", provider.name,
+                            temperatures[i + 1])
+        raise AssertionError("inaccessible")
 
     def _call(self, provider: Provider, messages, tools, temperature, json_output) -> Reply:
         body = {"model": provider.model, "messages": messages, "temperature": temperature}
@@ -186,7 +205,8 @@ class LLMClient:
             detail = re.sub(r"org_\w+", "org_***", error.body)   # identifiant de compte masqué dans les journaux
             raise ProviderError(provider.name, f"HTTP {error.status} {detail[:120]}",
                                 pause=error.status in PAUSE_STATUSES or error.status in (401, 403),
-                                retry_after=error.retry_after) from None
+                                retry_after=error.retry_after,
+                                bad_generation=error.status == 400 and "tool_use_failed" in error.body) from None
         except (TimeoutError, socket.timeout):
             raise ProviderError(provider.name, f"pas de réponse en {self.timeout_s:g} s", pause=True) from None
         except (urllib.error.URLError, OSError) as error:
