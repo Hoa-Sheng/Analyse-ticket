@@ -46,41 +46,64 @@ watch(
 
     <BasePanel v-if="s.exchanges.length" title="Conversation">
       <ol ref="list" aria-live="polite" class="flex flex-col gap-6">
-        <li v-for="(e, i) in s.exchanges" :key="i" class="flex flex-col gap-3">
+        <li v-for="(e, i) in s.exchanges" :key="i" class="flex flex-col gap-4">
           <div
-            class="bg-craie rounded-control ml-auto flex max-w-[90%] flex-col gap-1 p-3 sm:max-w-[75%]"
+            class="bg-cordeau-pale text-ardoise rounded-panel ml-auto flex max-w-[90%] flex-col rounded-br-badge px-4 py-3 sm:max-w-[75%]"
           >
-            <p class="text-ardoise-claire text-xs font-bold">Toi</p>
+            <p class="sr-only">Toi</p>
             <p class="break-words whitespace-pre-wrap">{{ e.question }}</p>
           </div>
-          <div class="border-trait flex max-w-prose flex-col gap-3 border-l-4 pl-4">
-            <p class="text-ardoise-claire text-xs font-bold">L’assistant</p>
-            <p class="break-words whitespace-pre-wrap">{{ e.reply.answer }}</p>
-            <div
-              v-if="e.reply.missing.length"
-              class="border-chene bg-chene-pale rounded-control flex flex-col gap-3 border-l-4 p-3"
+          <div class="flex max-w-[95%] items-start gap-3 sm:max-w-[85%]">
+            <span
+              aria-hidden="true"
+              class="bg-cordeau-pale text-cordeau flex size-9 shrink-0 items-center justify-center rounded-full"
             >
-              <p class="text-chene font-bold">Il manque une information pour conclure</p>
-              <div v-for="m in e.reply.missing" :key="m.information" class="flex flex-col gap-2">
-                <p>{{ keepPunctuation(m.question) }}</p>
-                <div
-                  v-if="i === s.exchanges.length - 1 && m.choices.length"
-                  class="flex flex-wrap gap-2"
-                >
-                  <BaseButton
-                    v-for="choice in m.choices"
-                    :key="choice.label"
-                    class="wrap-anywhere"
-                    variant="secondary"
-                    :disabled="s.pending !== null"
-                    @click="s.ask(`${m.question} ${choice.label}.`)"
+              <svg
+                viewBox="0 0 24 24"
+                class="size-5"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" />
+                <path d="M19 17l.8 2.2L22 20l-2.2.8L19 23l-.8-2.2L16 20l2.2-.8z" />
+              </svg>
+            </span>
+            <div
+              class="bg-craie border-trait rounded-panel rounded-tl-badge flex min-w-0 flex-1 flex-col gap-3 border px-4 py-3"
+            >
+              <p class="text-ardoise-claire text-xs font-bold">L’assistant</p>
+              <p class="break-words whitespace-pre-wrap">{{ e.reply.answer }}</p>
+              <div
+                v-if="e.reply.missing.length"
+                class="border-chene bg-chene-pale rounded-control flex flex-col gap-3 border-l-4 p-3"
+              >
+                <p class="text-chene font-bold">Il manque une information pour conclure</p>
+                <div v-for="m in e.reply.missing" :key="m.information" class="flex flex-col gap-2">
+                  <p>{{ keepPunctuation(m.question) }}</p>
+                  <div
+                    v-if="i === s.exchanges.length - 1 && m.choices.length"
+                    class="flex flex-wrap gap-2"
                   >
-                    {{ choice.label }}
-                  </BaseButton>
+                    <BaseButton
+                      v-for="choice in m.choices"
+                      :key="choice.label"
+                      class="wrap-anywhere"
+                      variant="secondary"
+                      :disabled="s.pending !== null"
+                      @click="s.ask(`${m.question} ${choice.label}.`)"
+                    >
+                      {{ choice.label }}
+                    </BaseButton>
+                  </div>
                 </div>
               </div>
+              <div class="border-trait border-t pt-3">
+                <SourceList :sources="e.reply.sources" />
+              </div>
             </div>
-            <SourceList :sources="e.reply.sources" />
           </div>
         </li>
       </ol>
