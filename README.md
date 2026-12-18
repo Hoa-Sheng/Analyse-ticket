@@ -69,7 +69,7 @@ Les échanges entre l'écran et l'API sont décrits dans `docs/api_contrat.md`.
 
 ## Mise en ligne
 
-Hébergement : Render, service web gratuit, à partir du `Dockerfile`. Les réglages sont dans `render.yaml` : sur Render, « New > Blueprint », choisir le dépôt, puis saisir les secrets demandés (`APP_PASSWORD`, `GROQ_API_KEY`, `GROQ_MODEL`, `NEO4J_URI`, `NEO4J_PASSWORD`). Adresse publique : `https://<à compléter>.onrender.com`.
+Hébergement : Render, service web gratuit, à partir du `Dockerfile`. Les réglages sont dans `render.yaml` : sur Render, « New > Blueprint », choisir le dépôt, puis saisir les secrets demandés (`APP_PASSWORD`, `GROQ_API_KEY`, `GROQ_MODEL`, `NEO4J_URI`, `NEO4J_USER`, `NEO4J_PASSWORD` : pour AuraDB, les valeurs du fichier d'identifiants, `NEO4J_USERNAME` allant dans `NEO4J_USER`). Adresse publique : `https://<à compléter>.onrender.com`.
 
 ```text
 navigateur → FastAPI (sert le site et /api) → SQLite de démo (db/local.db)

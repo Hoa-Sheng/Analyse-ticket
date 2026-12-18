@@ -12,9 +12,10 @@ services:
     envVars:
       - key: LLM_PROVIDERS
         value: groq
-      - key: NEO4J_USER
-        value: neo4j
       # sync: false : valeur saisie dans le tableau de bord de Render à la création, jamais dans le dépôt.
+      # NEO4J_USER : sur AuraDB, c'est NEO4J_USERNAME du fichier d'identifiants (souvent l'identifiant de l'instance, pas « neo4j »).
+      - key: NEO4J_USER
+        sync: false
       - key: APP_PASSWORD
         sync: false
       - key: GROQ_API_KEY
