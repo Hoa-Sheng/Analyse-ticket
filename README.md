@@ -62,7 +62,7 @@ Dans le fichier `.env` à la racine, ou en variables d'environnement, qui passen
 - En mode `demo`, les tickets, les clients et les emails sont inventés. Aucun email ne part, dans aucun mode.
 - Les écrans Pré-devis et Assistant ont besoin de Neo4j démarré et d'une clé LLM dans `.env` (voir `.env.example`). Sans eux, le reste de l'application marche et ces deux écrans disent ce qui manque.
 - Un pré-devis n'est pas enregistré : il disparaît quand on ferme ou recharge la page.
-- Le taux de TVA affiché est enregistré avec les données. Si l'âge du logement, le local professionnel ou l'agencement change, il devient « À recalculer » : le calcul (`regles.py`) n'est pas encore branché.
+- TVA des tickets : pour un devis repris des données, c'est le taux enregistré avec elles ; si l'âge du logement, le local professionnel ou l'agencement change, il devient « À recalculer ». Pour un devis créé depuis une note de chantier (« Importer »), le serveur calcule le taux (`regles.py`) et le recalcule quand Bruno répond aux questions du chantier. Il reste inconnu si les lignes ont des taux différents, ou si une fenêtre attend son facteur solaire Sw (absent du catalogue, et pas encore saisissable sur un ticket).
 - L'accès demande un compte (table `accounts`). Sur l'hébergement gratuit, la base est recréée à chaque redémarrage (voir « Mise en ligne »).
 
 Les échanges entre l'écran et l'API sont décrits dans `docs/api_contrat.md`.
