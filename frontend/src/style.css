@@ -17,25 +17,30 @@
 }
 
 @theme {
-  /* Palette « ardoise et cordeau » : seule source des couleurs. */
+  /* Palette de l'atelier : ardoise et craie, papier de devis, cordeau bleu, crayon rouge, chêne.
+     Seule source des couleurs. Contrastes calculés : tout texte ≥ 4,5:1 sur les fonds où il est posé. */
   --color-*: initial;
-  --color-ardoise: #26333f;
-  --color-ardoise-vive: #3a4a58;
-  --color-ardoise-claire: #566573;
-  --color-craie: #f3f5f7;
-  --color-surface: #ffffff;
-  --color-cordeau: #1b57b0;
-  --color-cordeau-fonce: #154690;
-  --color-crayon: #b3261e;
-  --color-chene: #85560f;
-  --color-vert: #2c6b45;
+  --color-ardoise: #28323b;
+  --color-ardoise-vive: #3a4753;
+  --color-ardoise-claire: #5f5a52;
+  --color-craie: #f4efe6;
+  --color-surface: #fffdf9;
+  --color-cordeau: #1d55a6;
+  --color-cordeau-fonce: #164283;
+  --color-crayon: #b02a1e;
+  --color-chene: #80520f;
+  --color-vert: #167536;
+  /* Chêne clair, seulement sur l'ardoise : marque de l'atelier et page en cours dans la navigation. */
+  --color-copeau: #ddb57a;
   /* Fonds pâles pour les pastilles, et trait de séparation (jamais pour du texte). */
-  --color-ardoise-pale: #dde3e8;
-  --color-cordeau-pale: #e1eaf7;
-  --color-crayon-pale: #f8e1df;
-  --color-chene-pale: #f4e6cc;
-  --color-vert-pale: #dbeee2;
-  --color-trait: #c7cfd6;
+  --color-ardoise-pale: #e8e2d7;
+  --color-cordeau-pale: #e2eaf5;
+  --color-crayon-pale: #f7e1dc;
+  --color-chene-pale: #f5e6cb;
+  --color-vert-pale: #e2f1e3;
+  --color-trait: #e0d8cb;
+  /* Bord des champs et boutons : au moins 3:1 sur la surface et sur la craie. */
+  --color-trait-fort: #8e8579;
 
   --font-sans: 'Chiffres', 'Atkinson Hyperlegible Next Variable', sans-serif;
 
@@ -50,12 +55,16 @@
   --text-lg--line-height: 1.625rem;
   --text-xl: 1.4375rem;
   --text-xl--line-height: 1.875rem;
-  --text-2xl: 1.75rem;
-  --text-2xl--line-height: 2.125rem;
+  --text-2xl: 1.875rem;
+  --text-2xl--line-height: 2.25rem;
 
-  --radius-control: 0.375rem;
-  --radius-badge: 0.25rem;
-  --radius-panel: 0.5rem;
+  --radius-control: 0.5rem;
+  --radius-badge: 0.375rem;
+  --radius-panel: 0.75rem;
+
+  /* Ombres chaudes et basses : une feuille posée sur l'établi, pas une carte qui flotte. */
+  --shadow-panel: 0 1px 2px rgb(60 44 24 / 0.06), 0 2px 6px -2px rgb(60 44 24 / 0.08);
+  --shadow-control: 0 1px 1px rgb(20 30 50 / 0.18);
 
   --spacing-touch: 2.75rem;
   --spacing-touch-lg: 3rem;
@@ -69,6 +78,8 @@
     color: var(--color-ardoise);
     font-size: 100%;
     -webkit-text-size-adjust: 100%;
+    /* Un mot trop long pour sa colonne (texte agrandi, adresse email) passe à la ligne au lieu de déborder. */
+    overflow-wrap: break-word;
     /* Hauteur de la navigation et du bouton collés en bas du téléphone. */
     scroll-padding-bottom: 10rem;
   }
@@ -82,9 +93,59 @@
   }
 }
 
-/* Champ de saisie : 16 px pour éviter le zoom d'iOS, bordure à fort contraste. */
+/* Feuille blanche des panneaux et des états : une seule définition. */
+@utility panel {
+  @apply bg-surface border-trait rounded-panel shadow-panel border;
+}
+
+/* Bouton : pour BaseButton et pour les liens qui mènent à une action. */
+@utility btn {
+  @apply min-h-touch-lg rounded-control lg:min-h-touch inline-flex items-center justify-center gap-2 border px-4 text-base font-bold transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-60;
+}
+@utility btn-primary {
+  @apply bg-cordeau text-surface border-cordeau hover:bg-cordeau-fonce hover:border-cordeau-fonce shadow-control;
+}
+@utility btn-secondary {
+  @apply bg-surface text-ardoise border-trait-fort hover:bg-craie hover:border-ardoise-claire;
+}
+@utility btn-danger {
+  @apply bg-crayon text-surface border-crayon shadow-control;
+}
+
+/* Collé en bas de l'écran, au-dessus de la navigation du téléphone, à --sticky-gap près.
+   Seulement sur un écran d'au moins 40rem de haut, rem du texte réel (une media query ignore le texte agrandi) :
+   sinon le décalage devient immense, l'élément ne colle plus et reste à sa place au lieu de cacher la page. */
+@utility sticky-bottom {
+  --sticky-nav: calc(var(--spacing-nav) + env(safe-area-inset-bottom));
+  position: sticky;
+  bottom: calc(var(--sticky-nav) + var(--sticky-gap, 0rem) - max(0rem, 40rem - 100svh) * 100000);
+  @variant lg {
+    --sticky-nav: 0rem;
+  }
+}
+
+/* Lien ou bouton-texte : le bleu du cordeau, toujours souligné. */
+@utility link {
+  @apply text-cordeau hover:text-cordeau-fonce font-bold underline decoration-1 underline-offset-[0.2em] hover:decoration-2;
+}
+/* Lien seul sur sa ligne : cible tactile de 44 px. */
+@utility link-touch {
+  @apply link min-h-touch inline-flex items-center;
+}
+
+/* Pastille d'état : la couleur est donnée à côté, le texte dit toujours l'état. */
+@utility badge {
+  @apply rounded-badge inline-flex min-h-6 items-center gap-1 border border-transparent px-2 text-xs font-bold whitespace-nowrap;
+}
+
+/* Encadré d'alerte ou d'information, barré à gauche (angles droits de ce côté) ; le ton est donné à côté. */
+@utility callout {
+  @apply rounded-r-control border-l-4 p-3;
+}
+
+/* Champ de saisie : 16 px pour éviter le zoom d'iOS, bordure à 3:1 au moins. */
 @utility field-control {
-  @apply min-h-touch-lg rounded-control border-ardoise-claire bg-surface text-ardoise placeholder:text-ardoise-claire w-full border px-3 text-base;
+  @apply min-h-touch-lg rounded-control border-trait-fort bg-surface text-ardoise placeholder:text-ardoise-claire hover:border-ardoise-claire w-full border px-3 text-base transition-colors duration-150;
   &[aria-invalid='true'] {
     @apply border-crayon border-2;
   }
