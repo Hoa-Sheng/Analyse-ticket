@@ -11,6 +11,15 @@ from app.services import text
 from app.services import tickets as tsvc
 
 HORIZON_DAYS = 14
+OPEN_STEPS = ["a_faire", "en_cours", "info_manquante", "a_valider"]
+DECIDED_STEPS = ["accepte", "refuse"]
+MISSING_RATE = {
+    "information": "taux_signature",
+    "reason": "Aucun devis n'est encore signé ou refusé : il n'y a pas encore de taux.",
+    "question": "Un client a-t-il signé ou refusé un de tes devis envoyés ?",
+    "input": "texte",
+    "choices": [],
+}
 # Les emails en attente. Ceux d'un devis terminé sont annulés dès le changement d'étape.
 PENDING_EMAILS_SQL = "SELECT id, ticket_id, status FROM emails WHERE status IN ('brouillon', 'valide', 'echec') ORDER BY id"
 ISSUE_LABELS = {
@@ -126,32 +135,61 @@ def _todo(conn: sqlite3.Connection, day: str) -> list[dict[str, Any]]:
     return [i[2] for i in items]
 
 
-def _count_figure(
-    conn: sqlite3.Connection, day: str, key: str, label: str, step: str
-) -> dict[str, Any]:
-    flt = {"step": [step]}
+def _plural(n: int, word: str) -> str:
+    return f"{n} {word}{'s' if n > 1 else ''}"
+
+
+def _count_notes(
+    unknown_amounts: int, duplicates: int, unknown_dates: int = 0
+) -> list[str]:
+    """Devis laissés hors d'une somme, et doublons comptés dedans : la somme le dit."""
+    notes = []
+    if unknown_amounts:
+        notes.append(
+            f"Devis non comptés, car leur montant est inconnu : {unknown_amounts}."
+        )
+    if unknown_dates:
+        notes.append(
+            f"Devis non comptés, car leur date est inconnue : {unknown_dates}."
+        )
+    if duplicates:
+        notes.append(f"Doublons possibles comptés avec les autres : {duplicates}.")
+    return notes
+
+
+def _open_figure(counts: dict[str, int]) -> dict[str, Any]:
     return {
-        "key": key,
-        "label": label,
-        "value": miss.known(float(db.aggregate(conn, day, flt)["n"]), None, None),
+        "key": "devis_en_cours",
+        "label": "Devis en cours",
+        "value": miss.known(float(sum(counts[s] for s in OPEN_STEPS)), None, None),
         "unit": "devis",
-        "note": None,
-        "filter": flt,
+        "note": ", ".join(tsvc.STEP_LABELS[s] for s in OPEN_STEPS) + ".",
+        "filter": {"step": OPEN_STEPS},
+    }
+
+
+def _signing_figure(counts: dict[str, int]) -> dict[str, Any]:
+    signed, decided = counts["accepte"], counts["accepte"] + counts["refuse"]
+    return {
+        "key": "taux_signature",
+        "label": "Taux de signature",
+        "value": miss.known(
+            float(round(100 * signed / decided)) if decided else None,
+            None,
+            MISSING_RATE,
+        ),
+        "unit": "pct",
+        "note": f"{_plural(signed, 'signé')} sur {_plural(decided, 'décidé')}."
+        if decided
+        else None,
+        "filter": {"step": DECIDED_STEPS},
     }
 
 
 def _amount_figure(conn: sqlite3.Connection, day: str) -> dict[str, Any]:
     flt = {"step": ["envoye"]}
     agg = db.aggregate(conn, day, flt)
-    notes = []
-    if agg["unknown_amounts"]:
-        notes.append(
-            f"Devis non comptés, car leur montant est inconnu : {agg['unknown_amounts']}."
-        )
-    if agg["duplicates"]:
-        notes.append(
-            f"Doublons possibles comptés avec les autres : {agg['duplicates']}."
-        )
+    notes = _count_notes(agg["unknown_amounts"], agg["duplicates"])
     if agg["no_sent_date"]:
         notes.append(
             f"Date d'envoi inconnue pour {agg['no_sent_date']} devis : la date du devis est utilisée."
@@ -170,6 +208,36 @@ def _amount_figure(conn: sqlite3.Connection, day: str) -> dict[str, Any]:
         "unit": "eur",
         "note": " ".join(notes) or None,
         "filter": flt,
+    }
+
+
+def _revenue_by_month(conn: sqlite3.Connection, day: str) -> dict[str, Any]:
+    """Montants HT signés et en attente de réponse, rangés par mois de la date du devis."""
+    totals: dict[str, dict[str, float]] = {}
+    unknown_amounts = unknown_dates = duplicates = 0
+    for r in db.select_rows(conn, day, {"step": ["accepte", "envoye"]}):
+        if r["amount_ht"] is None:
+            unknown_amounts += 1
+        elif r["date"] is None:
+            unknown_dates += 1
+        else:
+            month = totals.setdefault(r["date"][:7], {"signed": 0.0, "awaiting": 0.0})
+            month["signed" if r["step"] == "accepte" else "awaiting"] += r["amount_ht"]
+            duplicates += r["duplicate_possible"]
+    # Un mois sans devis entre le premier et le dernier reste affiché, à zéro.
+    # Rang du mois : compté en mois depuis l'an 0, pour parcourir les mois d'affilée.
+    rank = [int(m[:4]) * 12 + int(m[5:7]) - 1 for m in totals]
+    months = [
+        f"{i // 12}-{i % 12 + 1:02d}"
+        for i in range(min(rank, default=0), max(rank, default=-1) + 1)
+    ]
+    return {
+        "items": [
+            {"month": m, **totals.get(m, {"signed": 0.0, "awaiting": 0.0})}
+            for m in months
+        ],
+        "note": " ".join(_count_notes(unknown_amounts, duplicates, unknown_dates))
+        or None,
     }
 
 
@@ -202,28 +270,18 @@ def _jobs(conn: sqlite3.Connection, start: date) -> dict[str, Any]:
 def get_dashboard(conn: sqlite3.Connection) -> dict[str, Any]:
     start = today()
     day = start.isoformat()
+    counts = {s: db.aggregate(conn, day, {"step": [s]})["n"] for s in tsvc.STEP_LABELS}
     return {
         "todo": _todo(conn, day),
         "figures": [
-            _count_figure(conn, day, "devis_a_faire", "Devis à faire", "a_faire"),
-            _count_figure(conn, day, "devis_en_cours", "Devis en cours", "en_cours"),
-            _count_figure(
-                conn,
-                day,
-                "envoyes_sans_reponse",
-                "Devis envoyés sans réponse",
-                "envoye",
-            ),
+            _open_figure(counts),
+            _signing_figure(counts),
             _amount_figure(conn, day),
         ],
         "steps": [
-            {
-                "step": s,
-                "count": db.aggregate(conn, day, {"step": [s]})["n"],
-                "filter": {"step": [s]},
-            }
-            for s in tsvc.STEP_LABELS
+            {"step": s, "count": n, "filter": {"step": [s]}} for s, n in counts.items()
         ],
+        "revenue_by_month": _revenue_by_month(conn, day),
         "upcoming_jobs": _jobs(conn, start),
         "data_issues": [
             {
