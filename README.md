@@ -1,5 +1,9 @@
 # Analyse-ticket
 
+## Accéder au site
+
+L'application en ligne est disponible sur https://analyse-ticket.onrender.com/.
+
 ## Lancer l'application
 
 Prérequis : Python 3.12, Node 22 (à partir de 22.13) ou 24 et plus, et Microsoft Edge pour les tests de bout en bout.
@@ -69,7 +73,7 @@ Les échanges entre l'écran et l'API sont décrits dans `docs/api_contrat.md`.
 
 ## Mise en ligne
 
-Hébergement : Render, service web gratuit, à partir du `Dockerfile`. Les réglages sont dans `render.yaml` : sur Render, « New > Blueprint », choisir le dépôt, puis saisir les secrets demandés (`APP_PASSWORD`, `GROQ_API_KEY`, `GROQ_MODEL`, `NEO4J_URI`, `NEO4J_USER`, `NEO4J_PASSWORD` : pour AuraDB, les valeurs du fichier d'identifiants, `NEO4J_USERNAME` allant dans `NEO4J_USER`). Adresse publique : `https://<à compléter>.onrender.com`.
+Hébergement : Render, service web gratuit, à partir du `Dockerfile`. Les réglages sont dans `render.yaml` : sur Render, « New > Blueprint », choisir le dépôt, puis saisir les secrets demandés (`APP_PASSWORD`, `GROQ_API_KEY`, `GROQ_MODEL`, `NEO4J_URI`, `NEO4J_USER`, `NEO4J_PASSWORD` : pour AuraDB, les valeurs du fichier d'identifiants, `NEO4J_USERNAME` allant dans `NEO4J_USER`). Adresse publique : https://analyse-ticket.onrender.com/.
 
 ```text
 navigateur → FastAPI (sert le site et /api) → SQLite de démo (db/local.db)
