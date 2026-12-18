@@ -52,7 +52,7 @@ def executer(graphe: Graphe, nom: str, arguments: dict) -> dict:
         return {"erreur": f"Outil « {nom} » inconnu.", "outils_disponibles": sorted(noms)}
     try:
         return getattr(graphe, nom)(**arguments)
-    except TypeError as error:
+    except (TypeError, AttributeError) as error:   # AttributeError : un texte à la place de l'objet chantier
         return {"erreur": f"Arguments invalides pour {nom} : {error}"}
 
 

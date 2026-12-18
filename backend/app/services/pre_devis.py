@@ -337,7 +337,8 @@ def chiffrer(extraction: Extraction, ref_data: dict, aujourd_hui: date, choix: d
         })
 
     retenus = [next(c for c in l["candidates"] if c["product_ref"] == l["selected_ref"]) for l in lignes if l["selected_ref"]]
-    complet = bool(retenus) and len(retenus) == len(lignes) and all(c["pricing"]["complete"] for c in retenus)
+    complet = (bool(retenus) and len(retenus) == len(lignes) and all(c["pricing"]["complete"] for c in retenus)
+               and all(l["quantity"]["value"] is not None for l in lignes))   # quantité supposée : pas de total
     somme = lambda valeurs: arrondi(sum((dec(v) for v in valeurs), dec(0)))
     ht_par_taux: dict[float, list[float]] = {}
     for c in retenus:

@@ -1,0 +1,1589 @@
+{
+  "brouillon": {
+    "status": "brouillon",
+    "validated": false,
+    "warning": "Pré-devis à valider par Bruno : aucun prix ne part chez un client sans sa validation.",
+    "generated_at": "2026-12-17T10:00:00+01:00",
+    "client": {
+      "value": "Famille Delmas",
+      "raw": null,
+      "missing": null
+    },
+    "chantier": {
+      "age_logement_ans": {
+        "value": 48,
+        "raw": "construit en 1978",
+        "missing": null
+      },
+      "local_professionnel": {
+        "value": null,
+        "raw": null,
+        "missing": {
+          "information": "local_professionnel",
+          "reason": "On ne sait pas si c'est un logement ou un local professionnel.",
+          "question": "S'agit-il d'un logement ou d'un local professionnel ?",
+          "input": "choix",
+          "choices": [
+            {
+              "label": "Logement (habitation)",
+              "value": false
+            },
+            {
+              "label": "Local professionnel",
+              "value": true
+            }
+          ]
+        }
+      },
+      "etage_sans_ascenseur": {
+        "value": null,
+        "raw": null,
+        "missing": {
+          "information": "etage_sans_ascenseur",
+          "reason": "La majoration d'accès dépend de cette information.",
+          "question": "Le chantier est-il au 2e étage ou plus, sans ascenseur ?",
+          "input": "choix",
+          "choices": [
+            {
+              "label": "Oui",
+              "value": true
+            },
+            {
+              "label": "Non",
+              "value": false
+            }
+          ]
+        }
+      },
+      "hyper_centre_abf": {
+        "value": null,
+        "raw": null,
+        "missing": {
+          "information": "hyper_centre_abf",
+          "reason": "La majoration hyper-centre / ABF dépend de cette information.",
+          "question": "Le chantier est-il en hyper-centre piéton ou en zone ABF ?",
+          "input": "choix",
+          "choices": [
+            {
+              "label": "Oui",
+              "value": true
+            },
+            {
+              "label": "Non",
+              "value": false
+            }
+          ]
+        }
+      }
+    },
+    "notes": ["Âge du logement : 2026 − 1978 = 48 ans (à la date du jour, voir Q12)"],
+    "lines": [
+      {
+        "id": "baie",
+        "rank": 1,
+        "label": "Baie 240 alu du salon",
+        "room": "Salon",
+        "type": "baie",
+        "chantier_override": {},
+        "quantity": {
+          "value": 1.0,
+          "raw": null,
+          "missing": null
+        },
+        "selected_ref": "DEMO-BAIE-240",
+        "selected_by": "proposition",
+        "amount_ht": null,
+        "candidates": [
+          {
+            "product_ref": "DEMO-BAIE-240",
+            "label": "Baie coulissante alu 2 vantaux 240",
+            "category": "Baies Vitrées",
+            "supplier": "Fournisseur Démo",
+            "score": 4,
+            "pros": [
+              "Matériau alu comme demandé",
+              "Dimensions relevées (240 cm) proches du standard (240 × 215 cm)",
+              "Le moins cher des candidats"
+            ],
+            "cons": [],
+            "conditions": [
+              "TVA 20 % (DEMO-TVA-20) si local professionnel ou logement de moins de 2 ans",
+              "Sinon, TVA 10 % (DEMO-TVA-10) si logement de 2 ans ou plus",
+              "Hors accord : aucun accord-cadre"
+            ],
+            "pricing": {
+              "quantity": 1.0,
+              "unit_price_ht": 1800,
+              "products_ht": 1800.0,
+              "labour_hours_per_unit": null,
+              "labour_rate_ht": 50.0,
+              "labour_ht": null,
+              "amount_ht": null,
+              "tva_pct": null,
+              "tva_amount": null,
+              "amount_ttc": null,
+              "complete": false
+            },
+            "tva": {
+              "status": "inconnu",
+              "rule_code": null,
+              "mention": null,
+              "note": "Aucun taux ne doit être donné : demander ces informations à Bruno.",
+              "sources": [
+                {
+                  "label": "Règles (démo), ligne 4",
+                  "sheet": "Règles (démo)",
+                  "row": 4
+                },
+                {
+                  "label": "Texte fictif",
+                  "sheet": null,
+                  "row": null
+                }
+              ]
+            },
+            "labour": {
+              "status": "inconnu",
+              "base_hours": 6,
+              "surcharge_pct": null,
+              "note": "Ne pas donner de temps total : demander ces informations à Bruno."
+            },
+            "missing": [
+              {
+                "information": "local_professionnel",
+                "reason": "On ne sait pas si c'est un logement ou un local professionnel.",
+                "question": "S'agit-il d'un logement ou d'un local professionnel ?",
+                "input": "choix",
+                "choices": [
+                  {
+                    "label": "Logement (habitation)",
+                    "value": false
+                  },
+                  {
+                    "label": "Local professionnel",
+                    "value": true
+                  }
+                ]
+              },
+              {
+                "information": "etage_sans_ascenseur",
+                "reason": "La majoration d'accès dépend de cette information.",
+                "question": "Le chantier est-il au 2e étage ou plus, sans ascenseur ?",
+                "input": "choix",
+                "choices": [
+                  {
+                    "label": "Oui",
+                    "value": true
+                  },
+                  {
+                    "label": "Non",
+                    "value": false
+                  }
+                ]
+              }
+            ],
+            "sources": [
+              {
+                "label": "Catalogue (démo), ligne 7",
+                "sheet": "Catalogue (démo)",
+                "row": 7
+              },
+              {
+                "label": "Catalogue fictif 2026",
+                "sheet": null,
+                "row": null
+              },
+              {
+                "label": "Règles (démo), ligne 4",
+                "sheet": "Règles (démo)",
+                "row": 4
+              },
+              {
+                "label": "Texte fictif",
+                "sheet": null,
+                "row": null
+              }
+            ]
+          },
+          {
+            "product_ref": "DEMO-BAIE-300",
+            "label": "Baie coulissante alu 3 vantaux 300",
+            "category": "Baies Vitrées",
+            "supplier": "Fournisseur Démo",
+            "score": 3,
+            "pros": ["Matériau alu comme demandé"],
+            "cons": [
+              "Dimensions relevées (240 cm) différentes du standard (300 × 215 cm) : prix à valider"
+            ],
+            "conditions": [
+              "TVA 20 % (DEMO-TVA-20) si local professionnel ou logement de moins de 2 ans",
+              "Sinon, TVA 10 % (DEMO-TVA-10) si logement de 2 ans ou plus",
+              "Hors accord : aucun accord-cadre"
+            ],
+            "pricing": {
+              "quantity": 1.0,
+              "unit_price_ht": 2600,
+              "products_ht": 2600.0,
+              "labour_hours_per_unit": null,
+              "labour_rate_ht": 50.0,
+              "labour_ht": null,
+              "amount_ht": null,
+              "tva_pct": null,
+              "tva_amount": null,
+              "amount_ttc": null,
+              "complete": false
+            },
+            "tva": {
+              "status": "inconnu",
+              "rule_code": null,
+              "mention": null,
+              "note": "Aucun taux ne doit être donné : demander ces informations à Bruno.",
+              "sources": [
+                {
+                  "label": "Règles (démo), ligne 4",
+                  "sheet": "Règles (démo)",
+                  "row": 4
+                },
+                {
+                  "label": "Texte fictif",
+                  "sheet": null,
+                  "row": null
+                }
+              ]
+            },
+            "labour": {
+              "status": "inconnu",
+              "base_hours": 8,
+              "surcharge_pct": null,
+              "note": "Ne pas donner de temps total : demander ces informations à Bruno."
+            },
+            "missing": [
+              {
+                "information": "local_professionnel",
+                "reason": "On ne sait pas si c'est un logement ou un local professionnel.",
+                "question": "S'agit-il d'un logement ou d'un local professionnel ?",
+                "input": "choix",
+                "choices": [
+                  {
+                    "label": "Logement (habitation)",
+                    "value": false
+                  },
+                  {
+                    "label": "Local professionnel",
+                    "value": true
+                  }
+                ]
+              },
+              {
+                "information": "etage_sans_ascenseur",
+                "reason": "La majoration d'accès dépend de cette information.",
+                "question": "Le chantier est-il au 2e étage ou plus, sans ascenseur ?",
+                "input": "choix",
+                "choices": [
+                  {
+                    "label": "Oui",
+                    "value": true
+                  },
+                  {
+                    "label": "Non",
+                    "value": false
+                  }
+                ]
+              }
+            ],
+            "sources": [
+              {
+                "label": "Catalogue (démo), ligne 7",
+                "sheet": "Catalogue (démo)",
+                "row": 7
+              },
+              {
+                "label": "Catalogue fictif 2026",
+                "sheet": null,
+                "row": null
+              },
+              {
+                "label": "Règles (démo), ligne 4",
+                "sheet": "Règles (démo)",
+                "row": 4
+              },
+              {
+                "label": "Texte fictif",
+                "sheet": null,
+                "row": null
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "volets",
+        "rank": 2,
+        "label": "Volets roulants électriques",
+        "room": null,
+        "type": "volet_roulant",
+        "chantier_override": {},
+        "quantity": {
+          "value": 3.0,
+          "raw": null,
+          "missing": null
+        },
+        "selected_ref": "DEMO-VR-ELEC",
+        "selected_by": "proposition",
+        "amount_ht": null,
+        "candidates": [
+          {
+            "product_ref": "DEMO-VR-ELEC",
+            "label": "Volet roulant motorisé",
+            "category": "Volets Roulants",
+            "supplier": "Fournisseur Démo",
+            "score": 2,
+            "pros": ["Motorisation electrique comme demandé", "Le moins cher des candidats"],
+            "cons": [],
+            "conditions": [
+              "TVA 20 % (DEMO-TVA-20) si local professionnel ou logement de moins de 2 ans",
+              "Sinon, TVA 10 % (DEMO-TVA-10) si logement de 2 ans ou plus",
+              "Hors accord : aucun accord-cadre"
+            ],
+            "pricing": {
+              "quantity": 3.0,
+              "unit_price_ht": 420,
+              "products_ht": 1260.0,
+              "labour_hours_per_unit": null,
+              "labour_rate_ht": 50.0,
+              "labour_ht": null,
+              "amount_ht": null,
+              "tva_pct": null,
+              "tva_amount": null,
+              "amount_ttc": null,
+              "complete": false
+            },
+            "tva": {
+              "status": "inconnu",
+              "rule_code": null,
+              "mention": null,
+              "note": "Aucun taux ne doit être donné : demander ces informations à Bruno.",
+              "sources": [
+                {
+                  "label": "Règles (démo), ligne 4",
+                  "sheet": "Règles (démo)",
+                  "row": 4
+                },
+                {
+                  "label": "Texte fictif",
+                  "sheet": null,
+                  "row": null
+                }
+              ]
+            },
+            "labour": {
+              "status": "inconnu",
+              "base_hours": 2,
+              "surcharge_pct": null,
+              "note": "Ne pas donner de temps total : demander ces informations à Bruno."
+            },
+            "missing": [
+              {
+                "information": "local_professionnel",
+                "reason": "On ne sait pas si c'est un logement ou un local professionnel.",
+                "question": "S'agit-il d'un logement ou d'un local professionnel ?",
+                "input": "choix",
+                "choices": [
+                  {
+                    "label": "Logement (habitation)",
+                    "value": false
+                  },
+                  {
+                    "label": "Local professionnel",
+                    "value": true
+                  }
+                ]
+              },
+              {
+                "information": "etage_sans_ascenseur",
+                "reason": "La majoration d'accès dépend de cette information.",
+                "question": "Le chantier est-il au 2e étage ou plus, sans ascenseur ?",
+                "input": "choix",
+                "choices": [
+                  {
+                    "label": "Oui",
+                    "value": true
+                  },
+                  {
+                    "label": "Non",
+                    "value": false
+                  }
+                ]
+              }
+            ],
+            "sources": [
+              {
+                "label": "Catalogue (démo), ligne 7",
+                "sheet": "Catalogue (démo)",
+                "row": 7
+              },
+              {
+                "label": "Catalogue fictif 2026",
+                "sheet": null,
+                "row": null
+              },
+              {
+                "label": "Règles (démo), ligne 4",
+                "sheet": "Règles (démo)",
+                "row": 4
+              },
+              {
+                "label": "Texte fictif",
+                "sheet": null,
+                "row": null
+              }
+            ]
+          },
+          {
+            "product_ref": "DEMO-VR-SOL",
+            "label": "Volet roulant solaire",
+            "category": "Volets Roulants",
+            "supplier": "Fournisseur Démo",
+            "score": -2,
+            "pros": [],
+            "cons": ["Motorisation solaire au lieu de electrique"],
+            "conditions": [
+              "TVA 20 % (DEMO-TVA-20) si local professionnel ou logement de moins de 2 ans",
+              "Sinon, TVA 10 % (DEMO-TVA-10) si logement de 2 ans ou plus",
+              "Hors accord : aucun accord-cadre"
+            ],
+            "pricing": {
+              "quantity": 3.0,
+              "unit_price_ht": 560,
+              "products_ht": 1680.0,
+              "labour_hours_per_unit": null,
+              "labour_rate_ht": 50.0,
+              "labour_ht": null,
+              "amount_ht": null,
+              "tva_pct": null,
+              "tva_amount": null,
+              "amount_ttc": null,
+              "complete": false
+            },
+            "tva": {
+              "status": "inconnu",
+              "rule_code": null,
+              "mention": null,
+              "note": "Aucun taux ne doit être donné : demander ces informations à Bruno.",
+              "sources": [
+                {
+                  "label": "Règles (démo), ligne 4",
+                  "sheet": "Règles (démo)",
+                  "row": 4
+                },
+                {
+                  "label": "Texte fictif",
+                  "sheet": null,
+                  "row": null
+                }
+              ]
+            },
+            "labour": {
+              "status": "inconnu",
+              "base_hours": 1.5,
+              "surcharge_pct": null,
+              "note": "Ne pas donner de temps total : demander ces informations à Bruno."
+            },
+            "missing": [
+              {
+                "information": "local_professionnel",
+                "reason": "On ne sait pas si c'est un logement ou un local professionnel.",
+                "question": "S'agit-il d'un logement ou d'un local professionnel ?",
+                "input": "choix",
+                "choices": [
+                  {
+                    "label": "Logement (habitation)",
+                    "value": false
+                  },
+                  {
+                    "label": "Local professionnel",
+                    "value": true
+                  }
+                ]
+              },
+              {
+                "information": "etage_sans_ascenseur",
+                "reason": "La majoration d'accès dépend de cette information.",
+                "question": "Le chantier est-il au 2e étage ou plus, sans ascenseur ?",
+                "input": "choix",
+                "choices": [
+                  {
+                    "label": "Oui",
+                    "value": true
+                  },
+                  {
+                    "label": "Non",
+                    "value": false
+                  }
+                ]
+              }
+            ],
+            "sources": [
+              {
+                "label": "Catalogue (démo), ligne 7",
+                "sheet": "Catalogue (démo)",
+                "row": 7
+              },
+              {
+                "label": "Catalogue fictif 2026",
+                "sheet": null,
+                "row": null
+              },
+              {
+                "label": "Règles (démo), ligne 4",
+                "sheet": "Règles (démo)",
+                "row": 4
+              },
+              {
+                "label": "Texte fictif",
+                "sheet": null,
+                "row": null
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "totals": {
+      "complete": false,
+      "amount_ht": null,
+      "tva_by_rate": [],
+      "tva_amount": null,
+      "amount_ttc": null,
+      "products_ht_without_labour": 3060.0,
+      "note": "Totaux incomplets : répondre aux questions et choisir les produits manquants. products_ht_without_labour ne compte ni la pose ni la TVA."
+    },
+    "missing": [
+      {
+        "information": "local_professionnel",
+        "reason": "On ne sait pas si c'est un logement ou un local professionnel.",
+        "question": "S'agit-il d'un logement ou d'un local professionnel ?",
+        "input": "choix",
+        "choices": [
+          {
+            "label": "Logement (habitation)",
+            "value": false
+          },
+          {
+            "label": "Local professionnel",
+            "value": true
+          }
+        ],
+        "scope": "chantier",
+        "lines": ["baie", "volets"],
+        "product_ref": null
+      },
+      {
+        "information": "etage_sans_ascenseur",
+        "reason": "La majoration d'accès dépend de cette information.",
+        "question": "Le chantier est-il au 2e étage ou plus, sans ascenseur ?",
+        "input": "choix",
+        "choices": [
+          {
+            "label": "Oui",
+            "value": true
+          },
+          {
+            "label": "Non",
+            "value": false
+          }
+        ],
+        "scope": "chantier",
+        "lines": ["baie", "volets"],
+        "product_ref": null
+      }
+    ],
+    "to_clarify": ["Couleur des volets non précisée"],
+    "off_quote": ["Budget évoqué : 8 000 €"],
+    "alerts": [],
+    "extraction": {
+      "client": "Famille Delmas",
+      "chantier": {
+        "annee_construction": 1978,
+        "age_logement_ans": null,
+        "local_professionnel": null,
+        "etage_sans_ascenseur": null,
+        "hyper_centre_abf": null
+      },
+      "items": [
+        {
+          "id": "baie",
+          "description": "Baie 240 alu du salon",
+          "room": "Salon",
+          "type": "baie",
+          "material": "alu",
+          "quantity": 1.0,
+          "width_cm": 240.0,
+          "height_cm": null,
+          "leaves": null,
+          "motorisation": null,
+          "depose_integrale": true,
+          "details": [],
+          "chantier_override": {
+            "annee_construction": null,
+            "age_logement_ans": null,
+            "local_professionnel": null,
+            "etage_sans_ascenseur": null,
+            "hyper_centre_abf": null
+          }
+        },
+        {
+          "id": "volets",
+          "description": "Volets roulants électriques",
+          "room": null,
+          "type": "volet_roulant",
+          "material": null,
+          "quantity": 3.0,
+          "width_cm": null,
+          "height_cm": null,
+          "leaves": null,
+          "motorisation": "electrique",
+          "depose_integrale": false,
+          "details": [],
+          "chantier_override": {
+            "annee_construction": null,
+            "age_logement_ans": null,
+            "local_professionnel": null,
+            "etage_sans_ascenseur": null,
+            "hyper_centre_abf": null
+          }
+        }
+      ],
+      "to_clarify": ["Couleur des volets non précisée"],
+      "off_quote": ["Budget évoqué : 8 000 €"]
+    }
+  },
+  "complet": {
+    "status": "brouillon",
+    "validated": false,
+    "warning": "Pré-devis à valider par Bruno : aucun prix ne part chez un client sans sa validation.",
+    "generated_at": "2026-12-17T10:00:00+01:00",
+    "client": {
+      "value": "Famille Delmas",
+      "raw": null,
+      "missing": null
+    },
+    "chantier": {
+      "age_logement_ans": {
+        "value": 48,
+        "raw": "construit en 1978",
+        "missing": null
+      },
+      "local_professionnel": {
+        "value": false,
+        "raw": null,
+        "missing": null
+      },
+      "etage_sans_ascenseur": {
+        "value": false,
+        "raw": null,
+        "missing": null
+      },
+      "hyper_centre_abf": {
+        "value": null,
+        "raw": null,
+        "missing": {
+          "information": "hyper_centre_abf",
+          "reason": "La majoration hyper-centre / ABF dépend de cette information.",
+          "question": "Le chantier est-il en hyper-centre piéton ou en zone ABF ?",
+          "input": "choix",
+          "choices": [
+            {
+              "label": "Oui",
+              "value": true
+            },
+            {
+              "label": "Non",
+              "value": false
+            }
+          ]
+        }
+      }
+    },
+    "notes": ["Âge du logement : 2026 − 1978 = 48 ans (à la date du jour, voir Q12)"],
+    "lines": [
+      {
+        "id": "baie",
+        "rank": 1,
+        "label": "Baie 240 alu du salon",
+        "room": "Salon",
+        "type": "baie",
+        "chantier_override": {},
+        "quantity": {
+          "value": 1.0,
+          "raw": null,
+          "missing": null
+        },
+        "selected_ref": "DEMO-BAIE-240",
+        "selected_by": "proposition",
+        "amount_ht": 2205.0,
+        "candidates": [
+          {
+            "product_ref": "DEMO-BAIE-240",
+            "label": "Baie coulissante alu 2 vantaux 240",
+            "category": "Baies Vitrées",
+            "supplier": "Fournisseur Démo",
+            "score": 4,
+            "pros": [
+              "Matériau alu comme demandé",
+              "Dimensions relevées (240 cm) proches du standard (240 × 215 cm)",
+              "Le moins cher des candidats"
+            ],
+            "cons": [],
+            "conditions": [
+              "TVA 20 % (DEMO-TVA-20) si local professionnel ou logement de moins de 2 ans",
+              "Sinon, TVA 10 % (DEMO-TVA-10) si logement de 2 ans ou plus",
+              "Hors accord : aucun accord-cadre"
+            ],
+            "pricing": {
+              "quantity": 1.0,
+              "unit_price_ht": 1800,
+              "products_ht": 1800.0,
+              "labour_hours_per_unit": 8.1,
+              "labour_rate_ht": 50.0,
+              "labour_ht": 405.0,
+              "amount_ht": 2205.0,
+              "tva_pct": 10.0,
+              "tva_amount": 220.5,
+              "amount_ttc": 2425.5,
+              "complete": true
+            },
+            "tva": {
+              "status": "determine",
+              "rule_code": "DEMO-TVA-10",
+              "mention": "Attestation de TVA à taux réduit à fournir.",
+              "note": null,
+              "sources": [
+                {
+                  "label": "Règles (démo), ligne 4",
+                  "sheet": "Règles (démo)",
+                  "row": 4
+                },
+                {
+                  "label": "Texte fictif",
+                  "sheet": null,
+                  "row": null
+                }
+              ]
+            },
+            "labour": {
+              "status": "determine",
+              "base_hours": 6,
+              "surcharge_pct": 35.0,
+              "note": null
+            },
+            "missing": [],
+            "sources": [
+              {
+                "label": "Catalogue (démo), ligne 7",
+                "sheet": "Catalogue (démo)",
+                "row": 7
+              },
+              {
+                "label": "Catalogue fictif 2026",
+                "sheet": null,
+                "row": null
+              },
+              {
+                "label": "Règles (démo), ligne 4",
+                "sheet": "Règles (démo)",
+                "row": 4
+              },
+              {
+                "label": "Texte fictif",
+                "sheet": null,
+                "row": null
+              }
+            ]
+          },
+          {
+            "product_ref": "DEMO-BAIE-300",
+            "label": "Baie coulissante alu 3 vantaux 300",
+            "category": "Baies Vitrées",
+            "supplier": "Fournisseur Démo",
+            "score": 3,
+            "pros": ["Matériau alu comme demandé"],
+            "cons": [
+              "Dimensions relevées (240 cm) différentes du standard (300 × 215 cm) : prix à valider"
+            ],
+            "conditions": [
+              "TVA 20 % (DEMO-TVA-20) si local professionnel ou logement de moins de 2 ans",
+              "Sinon, TVA 10 % (DEMO-TVA-10) si logement de 2 ans ou plus",
+              "Hors accord : aucun accord-cadre"
+            ],
+            "pricing": {
+              "quantity": 1.0,
+              "unit_price_ht": 2600,
+              "products_ht": 2600.0,
+              "labour_hours_per_unit": 10.8,
+              "labour_rate_ht": 50.0,
+              "labour_ht": 540.0,
+              "amount_ht": 3140.0,
+              "tva_pct": 10.0,
+              "tva_amount": 314.0,
+              "amount_ttc": 3454.0,
+              "complete": true
+            },
+            "tva": {
+              "status": "determine",
+              "rule_code": "DEMO-TVA-10",
+              "mention": "Attestation de TVA à taux réduit à fournir.",
+              "note": null,
+              "sources": [
+                {
+                  "label": "Règles (démo), ligne 4",
+                  "sheet": "Règles (démo)",
+                  "row": 4
+                },
+                {
+                  "label": "Texte fictif",
+                  "sheet": null,
+                  "row": null
+                }
+              ]
+            },
+            "labour": {
+              "status": "determine",
+              "base_hours": 8,
+              "surcharge_pct": 35.0,
+              "note": null
+            },
+            "missing": [],
+            "sources": [
+              {
+                "label": "Catalogue (démo), ligne 7",
+                "sheet": "Catalogue (démo)",
+                "row": 7
+              },
+              {
+                "label": "Catalogue fictif 2026",
+                "sheet": null,
+                "row": null
+              },
+              {
+                "label": "Règles (démo), ligne 4",
+                "sheet": "Règles (démo)",
+                "row": 4
+              },
+              {
+                "label": "Texte fictif",
+                "sheet": null,
+                "row": null
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "volets",
+        "rank": 2,
+        "label": "Volets roulants électriques",
+        "room": null,
+        "type": "volet_roulant",
+        "chantier_override": {},
+        "quantity": {
+          "value": 3.0,
+          "raw": null,
+          "missing": null
+        },
+        "selected_ref": "DEMO-VR-ELEC",
+        "selected_by": "proposition",
+        "amount_ht": 1560.0,
+        "candidates": [
+          {
+            "product_ref": "DEMO-VR-ELEC",
+            "label": "Volet roulant motorisé",
+            "category": "Volets Roulants",
+            "supplier": "Fournisseur Démo",
+            "score": 2,
+            "pros": ["Motorisation electrique comme demandé", "Le moins cher des candidats"],
+            "cons": [],
+            "conditions": [
+              "TVA 20 % (DEMO-TVA-20) si local professionnel ou logement de moins de 2 ans",
+              "Sinon, TVA 10 % (DEMO-TVA-10) si logement de 2 ans ou plus",
+              "Hors accord : aucun accord-cadre"
+            ],
+            "pricing": {
+              "quantity": 3.0,
+              "unit_price_ht": 420,
+              "products_ht": 1260.0,
+              "labour_hours_per_unit": 2.0,
+              "labour_rate_ht": 50.0,
+              "labour_ht": 300.0,
+              "amount_ht": 1560.0,
+              "tva_pct": 10.0,
+              "tva_amount": 156.0,
+              "amount_ttc": 1716.0,
+              "complete": true
+            },
+            "tva": {
+              "status": "determine",
+              "rule_code": "DEMO-TVA-10",
+              "mention": "Attestation de TVA à taux réduit à fournir.",
+              "note": null,
+              "sources": [
+                {
+                  "label": "Règles (démo), ligne 4",
+                  "sheet": "Règles (démo)",
+                  "row": 4
+                },
+                {
+                  "label": "Texte fictif",
+                  "sheet": null,
+                  "row": null
+                }
+              ]
+            },
+            "labour": {
+              "status": "determine",
+              "base_hours": 2,
+              "surcharge_pct": 0.0,
+              "note": null
+            },
+            "missing": [],
+            "sources": [
+              {
+                "label": "Catalogue (démo), ligne 7",
+                "sheet": "Catalogue (démo)",
+                "row": 7
+              },
+              {
+                "label": "Catalogue fictif 2026",
+                "sheet": null,
+                "row": null
+              },
+              {
+                "label": "Règles (démo), ligne 4",
+                "sheet": "Règles (démo)",
+                "row": 4
+              },
+              {
+                "label": "Texte fictif",
+                "sheet": null,
+                "row": null
+              }
+            ]
+          },
+          {
+            "product_ref": "DEMO-VR-SOL",
+            "label": "Volet roulant solaire",
+            "category": "Volets Roulants",
+            "supplier": "Fournisseur Démo",
+            "score": -2,
+            "pros": [],
+            "cons": ["Motorisation solaire au lieu de electrique"],
+            "conditions": [
+              "TVA 20 % (DEMO-TVA-20) si local professionnel ou logement de moins de 2 ans",
+              "Sinon, TVA 10 % (DEMO-TVA-10) si logement de 2 ans ou plus",
+              "Hors accord : aucun accord-cadre"
+            ],
+            "pricing": {
+              "quantity": 3.0,
+              "unit_price_ht": 560,
+              "products_ht": 1680.0,
+              "labour_hours_per_unit": 1.5,
+              "labour_rate_ht": 50.0,
+              "labour_ht": 225.0,
+              "amount_ht": 1905.0,
+              "tva_pct": 10.0,
+              "tva_amount": 190.5,
+              "amount_ttc": 2095.5,
+              "complete": true
+            },
+            "tva": {
+              "status": "determine",
+              "rule_code": "DEMO-TVA-10",
+              "mention": "Attestation de TVA à taux réduit à fournir.",
+              "note": null,
+              "sources": [
+                {
+                  "label": "Règles (démo), ligne 4",
+                  "sheet": "Règles (démo)",
+                  "row": 4
+                },
+                {
+                  "label": "Texte fictif",
+                  "sheet": null,
+                  "row": null
+                }
+              ]
+            },
+            "labour": {
+              "status": "determine",
+              "base_hours": 1.5,
+              "surcharge_pct": 0.0,
+              "note": null
+            },
+            "missing": [],
+            "sources": [
+              {
+                "label": "Catalogue (démo), ligne 7",
+                "sheet": "Catalogue (démo)",
+                "row": 7
+              },
+              {
+                "label": "Catalogue fictif 2026",
+                "sheet": null,
+                "row": null
+              },
+              {
+                "label": "Règles (démo), ligne 4",
+                "sheet": "Règles (démo)",
+                "row": 4
+              },
+              {
+                "label": "Texte fictif",
+                "sheet": null,
+                "row": null
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "totals": {
+      "complete": true,
+      "amount_ht": 3765.0,
+      "tva_by_rate": [
+        {
+          "rate_pct": 10.0,
+          "base_ht": 3765.0,
+          "amount": 376.5
+        }
+      ],
+      "tva_amount": 376.5,
+      "amount_ttc": 4141.5,
+      "products_ht_without_labour": null,
+      "note": null
+    },
+    "missing": [],
+    "to_clarify": ["Couleur des volets non précisée"],
+    "off_quote": ["Budget évoqué : 8 000 €"],
+    "alerts": [],
+    "extraction": {
+      "client": "Famille Delmas",
+      "chantier": {
+        "annee_construction": 1978,
+        "age_logement_ans": null,
+        "local_professionnel": false,
+        "etage_sans_ascenseur": false,
+        "hyper_centre_abf": null
+      },
+      "items": [
+        {
+          "id": "baie",
+          "description": "Baie 240 alu du salon",
+          "room": "Salon",
+          "type": "baie",
+          "material": "alu",
+          "quantity": 1.0,
+          "width_cm": 240.0,
+          "height_cm": null,
+          "leaves": null,
+          "motorisation": null,
+          "depose_integrale": true,
+          "details": [],
+          "chantier_override": {
+            "annee_construction": null,
+            "age_logement_ans": null,
+            "local_professionnel": null,
+            "etage_sans_ascenseur": null,
+            "hyper_centre_abf": null
+          }
+        },
+        {
+          "id": "volets",
+          "description": "Volets roulants électriques",
+          "room": null,
+          "type": "volet_roulant",
+          "material": null,
+          "quantity": 3.0,
+          "width_cm": null,
+          "height_cm": null,
+          "leaves": null,
+          "motorisation": "electrique",
+          "depose_integrale": false,
+          "details": [],
+          "chantier_override": {
+            "annee_construction": null,
+            "age_logement_ans": null,
+            "local_professionnel": null,
+            "etage_sans_ascenseur": null,
+            "hyper_centre_abf": null
+          }
+        }
+      ],
+      "to_clarify": ["Couleur des volets non précisée"],
+      "off_quote": ["Budget évoqué : 8 000 €"]
+    }
+  },
+  "autre_choix": {
+    "status": "brouillon",
+    "validated": false,
+    "warning": "Pré-devis à valider par Bruno : aucun prix ne part chez un client sans sa validation.",
+    "generated_at": "2026-12-17T10:00:00+01:00",
+    "client": {
+      "value": "Famille Delmas",
+      "raw": null,
+      "missing": null
+    },
+    "chantier": {
+      "age_logement_ans": {
+        "value": 48,
+        "raw": "construit en 1978",
+        "missing": null
+      },
+      "local_professionnel": {
+        "value": false,
+        "raw": null,
+        "missing": null
+      },
+      "etage_sans_ascenseur": {
+        "value": false,
+        "raw": null,
+        "missing": null
+      },
+      "hyper_centre_abf": {
+        "value": null,
+        "raw": null,
+        "missing": {
+          "information": "hyper_centre_abf",
+          "reason": "La majoration hyper-centre / ABF dépend de cette information.",
+          "question": "Le chantier est-il en hyper-centre piéton ou en zone ABF ?",
+          "input": "choix",
+          "choices": [
+            {
+              "label": "Oui",
+              "value": true
+            },
+            {
+              "label": "Non",
+              "value": false
+            }
+          ]
+        }
+      }
+    },
+    "notes": ["Âge du logement : 2026 − 1978 = 48 ans (à la date du jour, voir Q12)"],
+    "lines": [
+      {
+        "id": "baie",
+        "rank": 1,
+        "label": "Baie 240 alu du salon",
+        "room": "Salon",
+        "type": "baie",
+        "chantier_override": {},
+        "quantity": {
+          "value": 1.0,
+          "raw": null,
+          "missing": null
+        },
+        "selected_ref": "DEMO-BAIE-240",
+        "selected_by": "proposition",
+        "amount_ht": 2205.0,
+        "candidates": [
+          {
+            "product_ref": "DEMO-BAIE-240",
+            "label": "Baie coulissante alu 2 vantaux 240",
+            "category": "Baies Vitrées",
+            "supplier": "Fournisseur Démo",
+            "score": 4,
+            "pros": [
+              "Matériau alu comme demandé",
+              "Dimensions relevées (240 cm) proches du standard (240 × 215 cm)",
+              "Le moins cher des candidats"
+            ],
+            "cons": [],
+            "conditions": [
+              "TVA 20 % (DEMO-TVA-20) si local professionnel ou logement de moins de 2 ans",
+              "Sinon, TVA 10 % (DEMO-TVA-10) si logement de 2 ans ou plus",
+              "Hors accord : aucun accord-cadre"
+            ],
+            "pricing": {
+              "quantity": 1.0,
+              "unit_price_ht": 1800,
+              "products_ht": 1800.0,
+              "labour_hours_per_unit": 8.1,
+              "labour_rate_ht": 50.0,
+              "labour_ht": 405.0,
+              "amount_ht": 2205.0,
+              "tva_pct": 10.0,
+              "tva_amount": 220.5,
+              "amount_ttc": 2425.5,
+              "complete": true
+            },
+            "tva": {
+              "status": "determine",
+              "rule_code": "DEMO-TVA-10",
+              "mention": "Attestation de TVA à taux réduit à fournir.",
+              "note": null,
+              "sources": [
+                {
+                  "label": "Règles (démo), ligne 4",
+                  "sheet": "Règles (démo)",
+                  "row": 4
+                },
+                {
+                  "label": "Texte fictif",
+                  "sheet": null,
+                  "row": null
+                }
+              ]
+            },
+            "labour": {
+              "status": "determine",
+              "base_hours": 6,
+              "surcharge_pct": 35.0,
+              "note": null
+            },
+            "missing": [],
+            "sources": [
+              {
+                "label": "Catalogue (démo), ligne 7",
+                "sheet": "Catalogue (démo)",
+                "row": 7
+              },
+              {
+                "label": "Catalogue fictif 2026",
+                "sheet": null,
+                "row": null
+              },
+              {
+                "label": "Règles (démo), ligne 4",
+                "sheet": "Règles (démo)",
+                "row": 4
+              },
+              {
+                "label": "Texte fictif",
+                "sheet": null,
+                "row": null
+              }
+            ]
+          },
+          {
+            "product_ref": "DEMO-BAIE-300",
+            "label": "Baie coulissante alu 3 vantaux 300",
+            "category": "Baies Vitrées",
+            "supplier": "Fournisseur Démo",
+            "score": 3,
+            "pros": ["Matériau alu comme demandé"],
+            "cons": [
+              "Dimensions relevées (240 cm) différentes du standard (300 × 215 cm) : prix à valider"
+            ],
+            "conditions": [
+              "TVA 20 % (DEMO-TVA-20) si local professionnel ou logement de moins de 2 ans",
+              "Sinon, TVA 10 % (DEMO-TVA-10) si logement de 2 ans ou plus",
+              "Hors accord : aucun accord-cadre"
+            ],
+            "pricing": {
+              "quantity": 1.0,
+              "unit_price_ht": 2600,
+              "products_ht": 2600.0,
+              "labour_hours_per_unit": 10.8,
+              "labour_rate_ht": 50.0,
+              "labour_ht": 540.0,
+              "amount_ht": 3140.0,
+              "tva_pct": 10.0,
+              "tva_amount": 314.0,
+              "amount_ttc": 3454.0,
+              "complete": true
+            },
+            "tva": {
+              "status": "determine",
+              "rule_code": "DEMO-TVA-10",
+              "mention": "Attestation de TVA à taux réduit à fournir.",
+              "note": null,
+              "sources": [
+                {
+                  "label": "Règles (démo), ligne 4",
+                  "sheet": "Règles (démo)",
+                  "row": 4
+                },
+                {
+                  "label": "Texte fictif",
+                  "sheet": null,
+                  "row": null
+                }
+              ]
+            },
+            "labour": {
+              "status": "determine",
+              "base_hours": 8,
+              "surcharge_pct": 35.0,
+              "note": null
+            },
+            "missing": [],
+            "sources": [
+              {
+                "label": "Catalogue (démo), ligne 7",
+                "sheet": "Catalogue (démo)",
+                "row": 7
+              },
+              {
+                "label": "Catalogue fictif 2026",
+                "sheet": null,
+                "row": null
+              },
+              {
+                "label": "Règles (démo), ligne 4",
+                "sheet": "Règles (démo)",
+                "row": 4
+              },
+              {
+                "label": "Texte fictif",
+                "sheet": null,
+                "row": null
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "volets",
+        "rank": 2,
+        "label": "Volets roulants électriques",
+        "room": null,
+        "type": "volet_roulant",
+        "chantier_override": {},
+        "quantity": {
+          "value": 3.0,
+          "raw": null,
+          "missing": null
+        },
+        "selected_ref": "DEMO-VR-SOL",
+        "selected_by": "bruno",
+        "amount_ht": 1905.0,
+        "candidates": [
+          {
+            "product_ref": "DEMO-VR-ELEC",
+            "label": "Volet roulant motorisé",
+            "category": "Volets Roulants",
+            "supplier": "Fournisseur Démo",
+            "score": 2,
+            "pros": ["Motorisation electrique comme demandé", "Le moins cher des candidats"],
+            "cons": [],
+            "conditions": [
+              "TVA 20 % (DEMO-TVA-20) si local professionnel ou logement de moins de 2 ans",
+              "Sinon, TVA 10 % (DEMO-TVA-10) si logement de 2 ans ou plus",
+              "Hors accord : aucun accord-cadre"
+            ],
+            "pricing": {
+              "quantity": 3.0,
+              "unit_price_ht": 420,
+              "products_ht": 1260.0,
+              "labour_hours_per_unit": 2.0,
+              "labour_rate_ht": 50.0,
+              "labour_ht": 300.0,
+              "amount_ht": 1560.0,
+              "tva_pct": 10.0,
+              "tva_amount": 156.0,
+              "amount_ttc": 1716.0,
+              "complete": true
+            },
+            "tva": {
+              "status": "determine",
+              "rule_code": "DEMO-TVA-10",
+              "mention": "Attestation de TVA à taux réduit à fournir.",
+              "note": null,
+              "sources": [
+                {
+                  "label": "Règles (démo), ligne 4",
+                  "sheet": "Règles (démo)",
+                  "row": 4
+                },
+                {
+                  "label": "Texte fictif",
+                  "sheet": null,
+                  "row": null
+                }
+              ]
+            },
+            "labour": {
+              "status": "determine",
+              "base_hours": 2,
+              "surcharge_pct": 0.0,
+              "note": null
+            },
+            "missing": [],
+            "sources": [
+              {
+                "label": "Catalogue (démo), ligne 7",
+                "sheet": "Catalogue (démo)",
+                "row": 7
+              },
+              {
+                "label": "Catalogue fictif 2026",
+                "sheet": null,
+                "row": null
+              },
+              {
+                "label": "Règles (démo), ligne 4",
+                "sheet": "Règles (démo)",
+                "row": 4
+              },
+              {
+                "label": "Texte fictif",
+                "sheet": null,
+                "row": null
+              }
+            ]
+          },
+          {
+            "product_ref": "DEMO-VR-SOL",
+            "label": "Volet roulant solaire",
+            "category": "Volets Roulants",
+            "supplier": "Fournisseur Démo",
+            "score": -2,
+            "pros": [],
+            "cons": ["Motorisation solaire au lieu de electrique"],
+            "conditions": [
+              "TVA 20 % (DEMO-TVA-20) si local professionnel ou logement de moins de 2 ans",
+              "Sinon, TVA 10 % (DEMO-TVA-10) si logement de 2 ans ou plus",
+              "Hors accord : aucun accord-cadre"
+            ],
+            "pricing": {
+              "quantity": 3.0,
+              "unit_price_ht": 560,
+              "products_ht": 1680.0,
+              "labour_hours_per_unit": 1.5,
+              "labour_rate_ht": 50.0,
+              "labour_ht": 225.0,
+              "amount_ht": 1905.0,
+              "tva_pct": 10.0,
+              "tva_amount": 190.5,
+              "amount_ttc": 2095.5,
+              "complete": true
+            },
+            "tva": {
+              "status": "determine",
+              "rule_code": "DEMO-TVA-10",
+              "mention": "Attestation de TVA à taux réduit à fournir.",
+              "note": null,
+              "sources": [
+                {
+                  "label": "Règles (démo), ligne 4",
+                  "sheet": "Règles (démo)",
+                  "row": 4
+                },
+                {
+                  "label": "Texte fictif",
+                  "sheet": null,
+                  "row": null
+                }
+              ]
+            },
+            "labour": {
+              "status": "determine",
+              "base_hours": 1.5,
+              "surcharge_pct": 0.0,
+              "note": null
+            },
+            "missing": [],
+            "sources": [
+              {
+                "label": "Catalogue (démo), ligne 7",
+                "sheet": "Catalogue (démo)",
+                "row": 7
+              },
+              {
+                "label": "Catalogue fictif 2026",
+                "sheet": null,
+                "row": null
+              },
+              {
+                "label": "Règles (démo), ligne 4",
+                "sheet": "Règles (démo)",
+                "row": 4
+              },
+              {
+                "label": "Texte fictif",
+                "sheet": null,
+                "row": null
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "totals": {
+      "complete": true,
+      "amount_ht": 4110.0,
+      "tva_by_rate": [
+        {
+          "rate_pct": 10.0,
+          "base_ht": 4110.0,
+          "amount": 411.0
+        }
+      ],
+      "tva_amount": 411.0,
+      "amount_ttc": 4521.0,
+      "products_ht_without_labour": null,
+      "note": null
+    },
+    "missing": [],
+    "to_clarify": ["Couleur des volets non précisée"],
+    "off_quote": ["Budget évoqué : 8 000 €"],
+    "alerts": [],
+    "extraction": {
+      "client": "Famille Delmas",
+      "chantier": {
+        "annee_construction": 1978,
+        "age_logement_ans": null,
+        "local_professionnel": false,
+        "etage_sans_ascenseur": false,
+        "hyper_centre_abf": null
+      },
+      "items": [
+        {
+          "id": "baie",
+          "description": "Baie 240 alu du salon",
+          "room": "Salon",
+          "type": "baie",
+          "material": "alu",
+          "quantity": 1.0,
+          "width_cm": 240.0,
+          "height_cm": null,
+          "leaves": null,
+          "motorisation": null,
+          "depose_integrale": true,
+          "details": [],
+          "chantier_override": {
+            "annee_construction": null,
+            "age_logement_ans": null,
+            "local_professionnel": null,
+            "etage_sans_ascenseur": null,
+            "hyper_centre_abf": null
+          }
+        },
+        {
+          "id": "volets",
+          "description": "Volets roulants électriques",
+          "room": null,
+          "type": "volet_roulant",
+          "material": null,
+          "quantity": 3.0,
+          "width_cm": null,
+          "height_cm": null,
+          "leaves": null,
+          "motorisation": "electrique",
+          "depose_integrale": false,
+          "details": [],
+          "chantier_override": {
+            "annee_construction": null,
+            "age_logement_ans": null,
+            "local_professionnel": null,
+            "etage_sans_ascenseur": null,
+            "hyper_centre_abf": null
+          }
+        }
+      ],
+      "to_clarify": ["Couleur des volets non précisée"],
+      "off_quote": ["Budget évoqué : 8 000 €"]
+    }
+  }
+}

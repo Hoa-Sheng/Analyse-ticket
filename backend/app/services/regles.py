@@ -34,7 +34,7 @@ MANQUES = {
     "quantite": ("La quantité n'est pas précisée dans les notes ; 1 est retenu en attendant.",
                  "Combien d'ouvrages identiques faut-il prévoir ?", "nombre", []),
     "sw": ("Le facteur solaire Sw du produit n'est pas dans le catalogue ; la TVA à 5,5 % en dépend.",
-           "Quel est le facteur solaire Sw du produit (fiche technique du fournisseur) ?", "nombre", []),
+           "Quel est le facteur solaire Sw du produit, entre 0 et 1 (fiche technique du fournisseur) ?", "nombre", []),
 }
 
 
@@ -123,6 +123,8 @@ def evaluer_tva(produit: dict, categorie: str, regles: list[dict], evaluations: 
     regles : [{"regle": {...}, "conditions": [...], "source": "..."}] pour la catégorie du produit.
     evaluations : arêtes EVALUE_POUR du produit, par code de règle.
     """
+    if sw is not None and not 0 <= sw <= 1:   # 32 pour 0,32 donnerait 5,5 % à tort : on redemande
+        sw = None
     contexte = contexte_chantier(chantier, categorie)
     etapes = []
     for item in sorted((r for r in regles if r["regle"].get("priorite") is not None),

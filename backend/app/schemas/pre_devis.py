@@ -6,9 +6,9 @@ Le même schéma valide la sortie du LLM et ce que renvoie le front quand Bruno 
 l'extraction : une valeur illisible devient « inconnue » (null) plutôt que de tout faire échouer.
 """
 import uuid
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import AliasChoices, BaseModel, Field, field_validator
+from pydantic import AliasChoices, BaseModel, Field, field_validator, model_validator
 
 TypeOuvrage = Literal["fenetre", "porte_fenetre", "baie", "porte_entree", "volet_roulant",
                       "volet_battant", "agencement", "autre"]
@@ -22,9 +22,10 @@ def nombre_ou_none(valeur):
     if valeur in (None, "", "null"):
         return None
     try:
-        return float(str(valeur).replace(",", "."))
+        n = float(str(valeur).replace(",", "."))
     except ValueError:
         return None
+    return n if abs(n) < 100_000 else None   # écarte aussi l'infini et NaN, qui feraient échouer le calcul
 
 
 def booleen_ou_none(valeur):
@@ -40,7 +41,13 @@ def liste_de_textes(valeur) -> list[str]:
 
 class Souple(BaseModel):
     """Ignore les champs inconnus ; les noms anglais et leurs alias français sont acceptés."""
-    model_config = {"extra": "ignore", "populate_by_name": True}
+    model_config = {"extra": "ignore", "populate_by_name": True, "coerce_numbers_to_str": True}
+
+    @model_validator(mode="before")
+    @classmethod
+    def _null_vaut_absent(cls, data):
+        """Un champ null prend sa valeur par défaut au lieu de faire échouer toute la lecture."""
+        return {k: v for k, v in data.items() if v is not None} if isinstance(data, dict) else data
 
 
 class Chantier(Souple):
@@ -165,4 +172,5 @@ class DemandeRecalcul(BaseModel):
     extraction: Extraction
     choices: dict[str, str] = Field(default_factory=dict, description="Produit choisi par ligne : {id: product_ref}")
     depose_integrale: dict[str, bool] = Field(default_factory=dict, description="Réponse sur la dépose : {id: bool}")
-    sw: dict[str, float] = Field(default_factory=dict, description="Facteur solaire donné par Bruno : {product_ref: Sw}")
+    sw: dict[str, Annotated[float, Field(ge=0, le=1)]] = Field(
+        default_factory=dict, description="Facteur solaire donné par Bruno, entre 0 et 1 : {product_ref: Sw}")
