@@ -13,6 +13,14 @@ const NAV_ITEMS = [
   { to: '/emails', label: 'Emails', exact: false, icon: 'M3 6h18v12H3zM3 7l9 7 9-7' },
   { to: '/pre-devis', label: 'Pré-devis', exact: false, icon: 'M6 3h9l4 4v14H6zM9 12h7M9 16h7' },
   { to: '/assistant', label: 'Assistant', exact: false, icon: 'M4 4h16v12H11l-5 4v-4H4z' },
+  // Page pour la démonstration : sur ordinateur seulement, la barre du bas mobile garde 5 liens.
+  {
+    to: '/mesures',
+    label: 'Mesures',
+    exact: false,
+    icon: 'M4 20V10M10 20V4M16 20v-7M2 20h20',
+    desktopOnly: true,
+  },
 ]
 
 const main = ref<HTMLElement | null>(null)
@@ -71,7 +79,11 @@ watch(
         Ateliers Michel
       </p>
       <ul class="grid grid-cols-5 lg:block lg:px-3">
-        <li v-for="item in NAV_ITEMS" :key="item.to">
+        <li
+          v-for="item in NAV_ITEMS"
+          :key="item.to"
+          :class="{ 'hidden lg:block': item.desktopOnly }"
+        >
           <RouterLink
             :to="item.to"
             :exact-active-class="item.exact ? 'is-current' : ''"

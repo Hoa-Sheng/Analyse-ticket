@@ -31,10 +31,10 @@ from pathlib import Path
 BACKEND = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BACKEND))
 
-from app.services import llm  # noqa: E402
-from app.services.agent import repondre  # noqa: E402
-from app.services.assistant import sources_des_outils  # noqa: E402
-from app.services.graph import Graphe  # noqa: E402
+from app.services import llm
+from app.services.agent import repondre
+from app.services.assistant import sources_des_outils
+from app.services.graph import Graphe
 
 ROOT = BACKEND.parent
 QUESTIONS = Path(__file__).resolve().parent / "questions_bruno.json"
@@ -165,7 +165,7 @@ def juste(note: dict) -> bool:
 
 def synthese(resultats: list[dict], mode: str) -> dict:
     lignes = [r for r in resultats if r["mode"] == mode]
-    total = lambda cle: sum(r["note"][cle] for r in lignes)  # noqa: E731
+    total = lambda cle: sum(r["note"][cle] for r in lignes)
     return {
         "questions": len(lignes), "erreurs": sum(1 for r in lignes if r["erreur"]),
         "faits": f"{total('faits_trouves')}/{total('faits_attendus')}",
@@ -181,8 +181,8 @@ def rapport_markdown(meta: dict, questions: list[dict], resultats: list[dict]) -
     modes = meta["modes"]
     l = [f"# Banc {meta.get('jeu', 'questions_bruno')} : {meta['date']}", "",
          f"Modèle : {meta['modele']}. Température 0. Date de référence des questions : {meta['date_reference']}.",
-         "Notation automatique : aide à la relecture, pas un verdict. « Juste (auto) » : tous les faits attendus et aucun "
-         "motif interdit. Colonne « Verdict » à remplir après relecture.", "",
+         ("Notation automatique : aide à la relecture, pas un verdict. « Juste (auto) » : tous les faits attendus et "
+          "aucun motif interdit. Colonne « Verdict » à remplir après relecture."), "",
          "## Synthèse", "",
          "| Mode | Justes (auto) | Faits trouvés | Sources citées | Motifs interdits | Jetons moyens | Durée moyenne | Erreurs |",
          "|---|---|---|---|---|---|---|---|"]

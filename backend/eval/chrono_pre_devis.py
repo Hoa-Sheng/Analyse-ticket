@@ -1,9 +1,9 @@
-"""Chronomètre du pré-devis, partie machine : temps entre les notes collées et la fiche chiffrée.
+"""Chronomètre du pré-devis : temps que met le programme entre les notes collées et la fiche chiffrée.
 
 Pour chaque note de chantier, mesure séparément l'extraction (appel au LLM) et le chiffrage (code,
 c'est aussi le temps d'un recalcul), et compte ce qui reste à faire pour Bruno : lignes sans
-montant, questions posées, points à clarifier. La partie humaine (relire, répondre, valider)
-se chronomètre à la main : voir docs/mesures/protocole_chrono_pre_devis.md.
+montant, questions posées, points à clarifier. Le temps que Bruno passe ensuite à relire et
+valider la fiche n'est pas compté.
 
 Usage (depuis backend/) :
     python eval/chrono_pre_devis.py                     # les 4 notes du pack, 3 passages chacune
@@ -19,12 +19,12 @@ import time
 from datetime import date, datetime
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[1])]   # eval/, backend/
 
-from banc_questions import ROOT, SORTIE, Compteur  # noqa: E402
-from app.services import llm  # noqa: E402
-from app.services.graph import Graphe  # noqa: E402
-from app.services.pre_devis import ExtractionInvalide, chiffrer, extraire  # noqa: E402
+from app.services import llm
+from app.services.graph import Graphe
+from app.services.pre_devis import ExtractionInvalide, chiffrer, extraire
+from banc_questions import ROOT, SORTIE, Compteur
 
 NOTES = ROOT / "data" / "input_data" / "3-Donnees-Ateliers-Michel-FICTIF" / "05-Notes-de-chantier"
 DATE_REFERENCE = date(2026, 12, 17)
@@ -63,11 +63,10 @@ def mesurer(notes: str, client: llm.LLMClient, ref_data: dict) -> dict:
 
 
 def rapport_markdown(meta: dict, mesures: list[dict]) -> str:
-    l = [f"# Chronomètre du pré-devis, partie machine : {meta['date']}", "",
+    l = [f"# Chronomètre du pré-devis : {meta['date']}", "",
          f"Modèle : {meta['modele']}. {meta['repetitions']} passage(s) par note. Date de référence : {DATE_REFERENCE}.",
-         f"Référence manuelle : {REFERENCE_MANUELLE_MIN} min par devis (déclaré par Bruno, kit pédagogique, non mesuré par nous).",
-         "Ce temps machine ne remplace pas le chronométrage humain (relecture, réponses, validation) : "
-         "voir `protocole_chrono_pre_devis.md`.", "",
+         f"Repère : environ {REFERENCE_MANUELLE_MIN} min par devis fait à la main (kit pédagogique, non mesuré par nous).",
+         "Temps du programme seul : la relecture et la validation de la fiche par Bruno ne sont pas comptées.", "",
          "| Note | Passage | Extraction LLM | Chiffrage | Total | Jetons | Lignes chiffrées | Questions à Bruno | À clarifier | Totaux complets |",
          "|---|---|---|---|---|---|---|---|---|---|"]
     for m in mesures:

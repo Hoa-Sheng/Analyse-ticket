@@ -27,14 +27,14 @@ from collections import Counter, defaultdict
 from datetime import datetime
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[1])]   # eval/, backend/
 
-from banc_questions import ROOT, SORTIE, normaliser  # noqa: E402
-from app.services import regles  # noqa: E402
-from app.services.graph import Graphe  # noqa: E402
+from app.services import regles
+from app.services.graph import Graphe
+from banc_questions import ROOT, SORTIE, normaliser
 
 sys.path.insert(0, str(ROOT / "ingestion"))
-import import_sources  # noqa: E402
+import import_sources
 
 log = logging.getLogger("audit")
 
@@ -151,26 +151,26 @@ def rapport_markdown(meta: dict, resultats: list[dict], incoherences: list[str])
     total = len(resultats)
     compte = Counter(r["verdict"] for r in resultats)
     l = [f"# Audit de la TVA des anciens devis : {meta['date']}", "",
-         f"{total} devis lus : {meta['suivi']} lignes du suivi des devis 2026 et {meta['pdf']} devis PDF. "
-         "Règles du graphe, sans LLM. Hypothèses de chantier essayées : logement de 1 ou 10 ans, habitation ou "
-         "local professionnel, Sw inconnu, 0,2 ou 0,4. Un ouvrage est rattaché à une catégorie du catalogue, "
-         "pas à un produit précis (correspondances à valider, ontologie §2.2). « Non prévu » dépend du catalogue "
-         "et de l'ordre des règles (Q5, à valider par Bruno) : c'est un écart à vérifier, pas une erreur prouvée.", "",
+         (f"{total} devis lus : {meta['suivi']} lignes du suivi des devis 2026 et {meta['pdf']} devis PDF. "
+           "Règles du graphe, sans LLM. Hypothèses de chantier essayées : logement de 1 ou 10 ans, habitation ou "
+          "local professionnel, Sw inconnu, 0,2 ou 0,4. Un ouvrage est rattaché à une catégorie du catalogue, "
+          "pas à un produit précis (correspondances à valider, ontologie §2.2). « Non prévu » dépend du catalogue "
+          "et de l'ordre des règles (Q5, à valider par Bruno) : c'est un écart à vérifier, pas une erreur prouvée."), "",
          "## Synthèse", "", "| Verdict | Devis | Part |", "|---|---|---|"]
     for v, libelle in LIBELLES.items():
         l.append(f"| {libelle} | {compte[v]} | {compte[v] / total:.0%} |")
     a55 = [r for r in resultats if r["taux"] == 5.5]
-    l += ["", f"- Devis à 5,5 % : {len(a55)}. Attestation « NON FOURNIE » : "
-          f"{sum(1 for r in a55 if r['attestation'] == 'NON FOURNIE')} ; attestation inconnue (suivi) : "
-          f"{sum(1 for r in a55 if r['attestation'] is None)}.",
+    l += ["", (f"- Devis à 5,5 % : {len(a55)}. Attestation « NON FOURNIE » : "
+               f"{sum(1 for r in a55 if r['attestation'] == 'NON FOURNIE')} ; attestation inconnue (suivi) : "
+               f"{sum(1 for r in a55 if r['attestation'] is None)}."),
           f"- Devis marqués « doublon » dans le suivi : {sum(1 for r in resultats if r['doublon'])} (gardés, pas fusionnés).",
-          f"- Même client et même catégorie d'ouvrage avec des taux différents : {len(incoherences)} cas, à vérifier "
-          "(un client peut avoir plusieurs chantiers, et le Sw distingue deux fenêtres).",
-          f"- Écart de TTC dans les PDF : " + (", ".join(f"{r['numero']} ({r['ecart_ttc']} €)" for r in resultats
+          (f"- Même client et même catégorie d'ouvrage avec des taux différents : {len(incoherences)} cas, à vérifier "
+           "(un client peut avoir plusieurs chantiers, et le Sw distingue deux fenêtres)."),
+          "- Écart de TTC dans les PDF : " + (", ".join(f"{r['numero']} ({r['ecart_ttc']} €)" for r in resultats
                                                      if r["ecart_ttc"] is not None and float(r["ecart_ttc"])) or "aucun") + ".",
-          "", "Par construction de l'application, le taux est calculé par ces mêmes règles : quand une information manque "
-          "(âge du logement, usage, Sw), la fiche pose la question au lieu de donner un taux. Aucun des devis "
-          "ci-dessus ne sortirait avec un taux que les informations du devis ne justifient pas.", "",
+          "", ("Par construction de l'application, le taux est calculé par ces mêmes règles : quand une information "
+               "manque (âge du logement, usage, Sw), la fiche pose la question au lieu de donner un taux. Aucun des "
+               "devis ci-dessus ne sortirait avec un taux que les informations du devis ne justifient pas."), "",
           "## Taux différents pour un même client (à vérifier)", ""]
     l += [f"- {i}" for i in incoherences] or ["- aucun"]
     l += ["", "## Devis sans taux justifiable en l'état", "",
