@@ -105,11 +105,9 @@ const percent = (count: number) => Math.round((count / AUDIT_TOTAL) * 100)
                 class="flex flex-wrap content-start items-baseline gap-x-2"
               >
                 <span class="font-bold">{{ mode }}</span>
-                <span
-                  :class="VERDICT_CLASSES[answer.verdict]"
-                  class="rounded-badge px-2 text-xs font-bold"
-                  >{{ VERDICT_LABELS[answer.verdict] }}</span
-                >
+                <span :class="VERDICT_CLASSES[answer.verdict]" class="badge">{{
+                  VERDICT_LABELS[answer.verdict]
+                }}</span>
                 <span class="min-w-0 basis-full">{{ answer.note }}</span>
               </p>
             </div>
@@ -129,13 +127,14 @@ const percent = (count: number) => Math.round((count / AUDIT_TOTAL) * 100)
           <li
             v-for="row in AUDIT_ROWS"
             :key="row.label"
-            class="border-trait flex items-baseline gap-4 border-t py-2 first:border-t-0"
+            class="border-trait flex flex-wrap items-baseline gap-x-4 border-t py-2 first:border-t-0"
           >
             <span class="tabular w-20 shrink-0 text-right">
               <strong class="text-lg">{{ row.count }}</strong>
               <span class="text-ardoise-claire"> · {{ percent(row.count) }} %</span>
             </span>
-            <span class="min-w-0">{{ row.label }}</span>
+            <!-- Trop étroit à côté du nombre (texte agrandi) : le libellé passe dessous. -->
+            <span class="min-w-0 flex-1 basis-40">{{ row.label }}</span>
           </li>
         </ul>
         <ul class="flex list-disc flex-col gap-1 pl-5">

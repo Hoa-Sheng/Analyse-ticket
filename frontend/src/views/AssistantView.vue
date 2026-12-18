@@ -48,15 +48,15 @@ watch(
       <ol ref="list" aria-live="polite" class="flex flex-col gap-6">
         <li v-for="(e, i) in s.exchanges" :key="i" class="flex flex-col gap-4">
           <div
-            class="bg-cordeau-pale text-ardoise rounded-panel ml-auto flex max-w-[90%] flex-col rounded-br-badge px-4 py-3 sm:max-w-[75%]"
+            class="bg-cordeau-pale text-ardoise rounded-panel rounded-br-badge ml-auto flex max-w-[90%] flex-col px-4 py-3 sm:max-w-[75%]"
           >
             <p class="sr-only">Toi</p>
-            <p class="break-words whitespace-pre-wrap">{{ e.question }}</p>
+            <p class="whitespace-pre-wrap">{{ e.question }}</p>
           </div>
-          <div class="flex max-w-[95%] items-start gap-3 sm:max-w-[85%]">
+          <div class="flex items-start gap-3 sm:max-w-[85%]">
             <span
               aria-hidden="true"
-              class="bg-cordeau-pale text-cordeau flex size-9 shrink-0 items-center justify-center rounded-full"
+              class="bg-cordeau-pale text-cordeau hidden size-9 shrink-0 items-center justify-center rounded-full sm:flex"
             >
               <svg
                 viewBox="0 0 24 24"
@@ -72,13 +72,13 @@ watch(
               </svg>
             </span>
             <div
-              class="bg-craie border-trait rounded-panel rounded-tl-badge flex min-w-0 flex-1 flex-col gap-3 border px-4 py-3"
+              class="sm:bg-craie sm:border-trait sm:rounded-panel sm:rounded-tl-badge flex min-w-0 flex-1 flex-col gap-3 sm:border sm:px-4 sm:py-3"
             >
               <p class="text-ardoise-claire text-xs font-bold">L’assistant</p>
-              <p class="break-words whitespace-pre-wrap">{{ e.reply.answer }}</p>
+              <p class="whitespace-pre-wrap">{{ e.reply.answer }}</p>
               <div
                 v-if="e.reply.missing.length"
-                class="border-chene bg-chene-pale rounded-control flex flex-col gap-3 border-l-4 p-3"
+                class="callout border-chene bg-chene-pale flex flex-col gap-3"
               >
                 <p class="text-chene font-bold">Il manque une information pour conclure</p>
                 <div v-for="m in e.reply.missing" :key="m.information" class="flex flex-col gap-2">
@@ -132,7 +132,7 @@ watch(
       text="Ça peut prendre plus d’une minute."
     >
       <template #action>
-        <p class="mb-3 break-words">{{ s.pending }}</p>
+        <p class="mb-3">{{ s.pending }}</p>
         <BaseButton variant="secondary" @click="s.cancel">Annuler</BaseButton>
       </template>
     </StateBlock>
@@ -145,7 +145,7 @@ watch(
 
     <!-- Le champ reste en bas de l'écran, sauf si l'écran est trop bas pour lire la réponse. -->
     <form
-      class="bg-surface border-trait rounded-panel bottom-[calc(4.5rem+env(safe-area-inset-bottom))] flex flex-col gap-3 border p-3 [@media(min-height:40rem)]:sticky lg:bottom-4 lg:flex-row lg:items-end"
+      class="panel sticky-bottom flex flex-col gap-3 p-3 [--sticky-gap:0.5rem] lg:flex-row lg:items-end lg:[--sticky-gap:1rem]"
       @submit.prevent="s.ask()"
     >
       <FormField id="question" label="Ta question" required class="lg:flex-1">

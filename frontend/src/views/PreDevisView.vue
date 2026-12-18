@@ -157,7 +157,7 @@ const others = (line: PreDevisLine) =>
             <li
               v-for="alert in q.alerts"
               :key="alert.text"
-              class="rounded-control border-l-4 p-3"
+              class="callout"
               :class="
                 alert.level === 'bloquant'
                   ? 'border-crayon bg-crayon-pale'
@@ -215,9 +215,7 @@ const others = (line: PreDevisLine) =>
                 <CandidateCard :candidate="chosen(line)!" selected :busy="Boolean(s.busy)" />
               </div>
               <details v-if="others(line).length">
-                <summary
-                  class="text-cordeau min-h-touch flex cursor-pointer items-center font-bold underline"
-                >
+                <summary class="link min-h-touch flex cursor-pointer items-center">
                   Autres produits possibles ({{ others(line).length }})
                 </summary>
                 <div

@@ -131,7 +131,7 @@ function openTicket(id: number, event: MouseEvent) {
         </FormField>
         <button
           type="button"
-          class="min-h-touch rounded-control border-ardoise-claire bg-surface flex items-center justify-between gap-3 border px-3 font-bold lg:hidden"
+          class="min-h-touch rounded-control border-trait-fort bg-surface flex items-center justify-between gap-3 border px-3 font-bold lg:hidden"
           aria-controls="filtres"
           :aria-expanded="filtersOpen"
           @click="filtersOpen = !filtersOpen"
@@ -178,7 +178,7 @@ function openTicket(id: number, event: MouseEvent) {
                 <label
                   v-for="s in STEPS"
                   :key="s"
-                  class="group min-h-touch rounded-control border-ardoise-claire bg-surface hover:bg-craie has-checked:border-ardoise has-checked:bg-ardoise has-checked:text-surface has-focus-visible:outline-cordeau relative inline-flex cursor-pointer items-center gap-1.5 border px-3 has-focus-visible:outline-3 has-focus-visible:outline-offset-2 lg:min-h-9"
+                  class="group min-h-touch rounded-control border-trait-fort bg-surface hover:bg-craie has-checked:border-ardoise has-checked:bg-ardoise has-checked:text-surface has-focus-visible:outline-cordeau relative inline-flex cursor-pointer items-center gap-1.5 border px-3 has-focus-visible:outline-3 has-focus-visible:outline-offset-2 lg:min-h-9"
                 >
                   <input
                     type="checkbox"
@@ -203,7 +203,7 @@ function openTicket(id: number, event: MouseEvent) {
               </div>
             </fieldset>
             <label
-              class="group min-h-touch rounded-control border-ardoise-claire bg-surface hover:bg-craie has-checked:border-crayon has-checked:bg-crayon has-checked:text-surface has-focus-visible:outline-cordeau relative inline-flex shrink-0 cursor-pointer items-center gap-1.5 self-start border whitespace-nowrap lg:self-end px-3 has-focus-visible:outline-3 has-focus-visible:outline-offset-2 lg:min-h-9"
+              class="group min-h-touch rounded-control border-trait-fort bg-surface hover:bg-craie has-checked:border-crayon has-checked:bg-crayon has-checked:text-surface has-focus-visible:outline-cordeau relative inline-flex shrink-0 cursor-pointer items-center gap-1.5 self-start border whitespace-nowrap lg:self-end px-3 has-focus-visible:outline-3 has-focus-visible:outline-offset-2 lg:min-h-9"
             >
               <input
                 type="checkbox"
@@ -256,11 +256,7 @@ function openTicket(id: number, event: MouseEvent) {
             </button>
           </li>
           <li>
-            <button
-              type="button"
-              class="text-cordeau min-h-touch px-2 font-bold underline"
-              @click="clearAll"
-            >
+            <button type="button" class="link min-h-touch px-2" @click="clearAll">
               Tout effacer
             </button>
           </li>
@@ -318,7 +314,10 @@ function openTicket(id: number, event: MouseEvent) {
               class="hover:bg-craie focus-within:bg-craie h-14 cursor-pointer"
               @click="openTicket(t.id, $event)"
             >
-              <th scope="row" class="max-w-52 px-4 py-1.5 text-left align-middle font-bold">
+              <th
+                scope="row"
+                class="max-w-52 min-w-40 px-4 py-1.5 text-left align-middle font-bold"
+              >
                 <RouterLink
                   :to="`/tickets/${t.id}`"
                   class="text-cordeau-fonce line-clamp-2 leading-5 hover:underline focus-visible:underline"
@@ -337,13 +336,13 @@ function openTicket(id: number, event: MouseEvent) {
               <td class="tabular px-3 py-1.5 align-middle whitespace-nowrap">
                 <KnownValue :known="t.date" kind="date" />
               </td>
-              <td class="px-3 py-1.5 text-right align-middle whitespace-nowrap">
-                <span class="tabular block leading-5 font-bold"
+              <td class="min-w-36 px-3 py-1.5 text-right align-middle">
+                <span class="tabular block leading-5 font-bold whitespace-nowrap"
                   ><KnownValue :known="t.amount_ht" kind="amount" bare
                 /></span>
                 <IssueTags :issues="t.issues" class="justify-end" />
               </td>
-              <td class="px-4 py-1.5 align-middle whitespace-nowrap">{{ t.next_action?.label }}</td>
+              <td class="px-4 py-1.5 align-middle leading-5">{{ t.next_action?.label }}</td>
             </tr>
           </tbody>
         </table>
