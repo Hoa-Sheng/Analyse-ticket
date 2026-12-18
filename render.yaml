@@ -1,0 +1,28 @@
+# Blueprint Render : un service web gratuit construit depuis le Dockerfile (README, « Mise en ligne »).
+# DATA_MODE, EMAIL_MODE et DEMO_TODAY sont déjà fixés dans le Dockerfile ; PORT est fourni par Render.
+services:
+  - type: web
+    name: analyse-ticket
+    runtime: docker
+    plan: free
+    region: frankfurt
+    # Pas de branch : le service déploie la branche choisie à la création du Blueprint.
+    # /api/meta ne dépend pas de Neo4j : une pause d'AuraDB ne fait pas échouer le déploiement.
+    healthCheckPath: /api/meta
+    envVars:
+      - key: LLM_PROVIDERS
+        value: groq
+      # sync: false : valeur saisie dans le tableau de bord de Render à la création, jamais dans le dépôt.
+      # NEO4J_USER : sur AuraDB, c'est NEO4J_USERNAME du fichier d'identifiants (souvent l'identifiant de l'instance, pas « neo4j »).
+      - key: NEO4J_USER
+        sync: false
+      - key: APP_PASSWORD
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_MODEL
+        sync: false
+      - key: NEO4J_URI
+        sync: false
+      - key: NEO4J_PASSWORD
+        sync: false

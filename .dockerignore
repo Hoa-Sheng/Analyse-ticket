@@ -1,0 +1,15 @@
+.env
+env/
+**/node_modules
+frontend/dist
+frontend/test-results
+frontend/playwright-report
+db/*.db*
+data/
+.git
+.claude/
+**/__pycache__
+.pytest_cache
+.ruff_cache
+message.txt
+frontend/e2e/captures
