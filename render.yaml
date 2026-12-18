@@ -6,7 +6,7 @@ services:
     runtime: docker
     plan: free
     region: frankfurt
-    branch: dev
+    # Pas de branch : le service déploie la branche choisie à la création du Blueprint.
     # /api/meta ne dépend pas de Neo4j : une pause d'AuraDB ne fait pas échouer le déploiement.
     healthCheckPath: /api/meta
     envVars:
