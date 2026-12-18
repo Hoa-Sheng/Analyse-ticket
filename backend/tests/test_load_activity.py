@@ -82,6 +82,21 @@ def test_parse_amount(raw, expected):
     assert load_activity.parse_amount(raw) == expected
 
 
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("5.5 RGE", 5.5),
+        ("5,5", 5.5),
+        ("10%", 10),
+        ("20", 20),
+        ("?", None),
+        (None, None),
+    ],
+)
+def test_parse_tva(raw, expected):
+    assert load_activity.parse_tva(raw) == expected
+
+
 def test_job_date_uses_iso_week_of_2026():
     assert load_activity.job_date("S2", "mer") == "2026-01-07"
     assert load_activity.job_date("s10", "Lundi") == "2026-03-02"
@@ -143,6 +158,21 @@ def test_load_statuses_raw_values_and_unknowns(conn):
         ("Fenêtre alu", None, None),
         ("Volet roulant", None, None),
     ]
+
+
+def test_load_applies_explicit_tableur_tva(conn):
+    load_activity.load(conn, [
+        quote("A1", **{"TVA?": "5.5 RGE"}),
+        quote("A2", **{"TVA?": "?"}),
+    ], [])
+
+    rows = {r["reference"]: r for r in conn.execute("SELECT * FROM tickets")}
+    rules = {
+        r["ticket_id"]: (r["rule_code"], r["rate_pct"], r["source"])
+        for r in conn.execute("SELECT * FROM applied_rules")
+    }
+    assert rules[rows["A1"]["id"]] == ("TABLEUR", 5.5, "Suivi des devis de Bruno")
+    assert rows["A2"]["id"] not in rules
 
 
 def test_load_merges_client_written_in_capitals(conn):

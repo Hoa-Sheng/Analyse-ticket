@@ -77,41 +77,6 @@ def _depose(fiche: dict) -> int | None:
     return to_db_bool(values.pop()) if len(values) == 1 else None
 
 
-def _tva_appliquee(fiche: dict) -> tuple[str, float, str | None, str | None] | None:
-    """TVA applicable à l'ensemble du ticket, quand le pré-devis n'a qu'une règle/taux."""
-    if not fiche["totals"]["complete"]:
-        return None
-
-    candidates = []
-    for line in fiche["lines"]:
-        candidate = next(
-            (c for c in line["candidates"] if c["product_ref"] == line["selected_ref"]),
-            None,
-        )
-        if candidate is None or candidate["tva"]["status"] != "determine":
-            return None
-        candidates.append(candidate)
-
-    if not candidates:
-        return None
-    identities = {(c["tva"]["rule_code"], c["pricing"]["tva_pct"]) for c in candidates}
-    if len(identities) != 1:
-        return None
-
-    rule_code, rate = next(iter(identities))
-    if rule_code is None or rate is None:
-        return None
-    mentions = {c["tva"].get("mention") for c in candidates}
-    mention = next(iter(mentions)) if len(mentions) == 1 else None
-    sources = list(dict.fromkeys(
-        source.get("label") if isinstance(source, dict) else str(source)
-        for c in candidates
-        for source in c["tva"].get("sources", [])
-        if source is not None
-    ))
-    return rule_code, rate, mention, " ; ".join(sources) if sources else None
-
-
 def importer_note(conn: sqlite3.Connection, filename: str, text: str,
                   client_llm: llm.LLMClient, graphe: Graphe) -> dict[str, Any]:
     fingerprint = empreinte(text.strip().encode("utf-8"))
@@ -172,14 +137,6 @@ def importer_note(conn: sqlite3.Connection, filename: str, text: str,
             )
         conn.execute("INSERT INTO site_notes (ticket_id, filename, text, fingerprint, imported_at) "
                      "VALUES (?, ?, ?, ?, ?)", (ticket_id, filename, text, fingerprint, at))
-        tva_appliquee = _tva_appliquee(fiche)
-        if tva_appliquee is not None:
-            rule_code, rate, mention, source = tva_appliquee
-            conn.execute(
-                "INSERT INTO applied_rules (ticket_id, rule_code, rate_pct, mention, source, applied_on) "
-                "VALUES (?, ?, ?, ?, ?, ?)",
-                (ticket_id, rule_code, rate, mention, source, at),
-            )
         historique = [f"Devis créé depuis la note de chantier « {filename} »."]
         tva = tva_du_devis(fiche)
         if tva:

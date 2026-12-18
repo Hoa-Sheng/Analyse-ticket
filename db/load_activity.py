@@ -61,6 +61,15 @@ def parse_amount(raw: str | float | None) -> float | None:
     return float(text) if re.fullmatch(r"\d+(\.\d+)?", text) else None
 
 
+def parse_tva(raw: str | float | None) -> float | None:
+    """Taux TVA explicite du tableur (« 5.5 RGE », « 10% », « 20 »)."""
+    text = str(raw).strip() if raw is not None else ""
+    match = re.fullmatch(r"(\d+(?:[.,]\d+)?)\s*(?:%\s*)?(?:RGE)?", text, re.IGNORECASE)
+    if not match:
+        return None
+    return float(match[1].replace(",", "."))
+
+
 def job_date(week: str, day: str) -> str:
     """« S2 » et « mer » → date ISO."""
     number = int(week.strip().lstrip("Ss"))
@@ -141,6 +150,14 @@ def load(conn: sqlite3.Connection, quotes: list[dict], planning: list[dict]) -> 
             conn.execute(
                 "INSERT INTO ticket_lines (ticket_id, rank, label, mapping_status) VALUES (?, ?, ?, 'aucun')",
                 (ticket_id, rank, label.strip()),
+            )
+        tva = parse_tva(q["TVA?"])
+        if tva is not None:
+            conn.execute(
+                "INSERT INTO applied_rules "
+                "(ticket_id, rule_code, rate_pct, mention, source, applied_on) "
+                "VALUES (?, 'TABLEUR', ?, NULL, 'Suivi des devis de Bruno', ?)",
+                (ticket_id, tva, now[:10]),
             )
         note(ticket_id, f"Importé du suivi des devis de Bruno, ligne {line}.")
         if remark:
