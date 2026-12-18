@@ -11,11 +11,11 @@ defineProps<{
   <div
     role="region"
     aria-label="Mode de l’application"
-    class="bg-chene-pale text-ardoise px-4 py-1.5 text-xs lg:px-8"
+    class="bg-chene-pale text-ardoise border-chene/25 border-b px-4 py-2 lg:px-8"
   >
+    <!-- Espace sur la même ligne : Vue supprime celles qui suivent un retour à la ligne entre deux balises. -->
     <p>
-      <strong class="font-bold">{{ text }}.</strong>
-      <span v-if="detail" class="ml-1">{{ detail }}.</span>
+      <strong class="font-bold">{{ text }}.</strong> <span v-if="detail">{{ detail }}.</span>
     </p>
   </div>
 </template>

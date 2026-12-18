@@ -6,7 +6,8 @@ const dateTime = new Intl.DateTimeFormat('fr-FR', {
 })
 
 export const formatAmount = (value: number) => euros.format(value)
-export const formatRate = (value: number) => `${value.toLocaleString('fr-FR')} %`
+export const formatNumber = (value: number) => value.toLocaleString('fr-FR')
+export const formatRate = (value: number) => `${formatNumber(value)} %`
 
 /** « 2026-12-17 » -> « 17/12/2026 », sans passer par Date pour éviter un décalage de fuseau. */
 export const formatDate = (iso: string) => iso.slice(0, 10).split('-').reverse().join('/')

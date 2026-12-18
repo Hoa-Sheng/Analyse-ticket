@@ -58,9 +58,7 @@ const groups = computed(() =>
           Pour commencer, regarde les devis envoyés qui restent sans réponse : ils sont à relancer.
         </p>
         <p>
-          <RouterLink
-            to="/tickets?overdue=true"
-            class="text-cordeau min-h-touch inline-flex items-center font-bold underline"
+          <RouterLink to="/tickets?overdue=true" class="link-touch"
             >Voir les tickets à relancer</RouterLink
           >
         </p>
@@ -92,11 +90,9 @@ const groups = computed(() =>
               class="border-trait relative flex flex-col gap-1 border-b px-4 py-3 last:border-b-0 hover:bg-craie lg:table-row lg:p-0"
             >
               <td class="block lg:table-cell lg:px-4 lg:py-3">
-                <RouterLink
-                  :to="`/emails/${email.id}`"
-                  class="text-cordeau font-bold break-words underline after:absolute after:inset-0"
-                  >{{ email.subject }}</RouterLink
-                >
+                <RouterLink :to="`/emails/${email.id}`" class="link after:absolute after:inset-0">{{
+                  email.subject
+                }}</RouterLink>
               </td>
               <td class="block lg:table-cell lg:px-4 lg:py-3">
                 {{ EMAIL_KIND_LABELS[email.kind] }}
