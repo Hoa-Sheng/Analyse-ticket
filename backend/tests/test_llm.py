@@ -136,6 +136,24 @@ class AppelsOutils(unittest.TestCase):
         c, _ = client({"a": [answer(None, [bad])], "b": [answer()]})
         self.assertEqual(c.chat([]).provider, "b")
 
+    def test_appel_outil_casse_reessaye_plus_chaud(self):
+        casse = llm.HTTPStatusError(400, '{"error":{"code":"tool_use_failed"}}')
+        c, t = client({"a": [casse, casse, answer("ok")], "b": [answer("b")]})
+        reply = c.chat([])
+        self.assertEqual((reply.content, reply.provider), ("ok", "a"))
+        self.assertEqual([body["temperature"] for _, _, body in t.calls], [0, 0.4, 0.8])
+
+    def test_appel_outil_casse_trop_souvent_bascule(self):
+        casse = llm.HTTPStatusError(400, '{"error":{"code":"tool_use_failed"}}')
+        c, t = client({"a": [casse, casse, casse], "b": [answer("b")]})
+        self.assertEqual(c.chat([]).provider, "b")
+        self.assertEqual([name for name, _, _ in t.calls], ["a", "a", "a", "b"])
+
+    def test_autre_erreur_400_pas_reessayee(self):
+        c, t = client({"a": [llm.HTTPStatusError(400, "bad")], "b": [answer("b")]})
+        self.assertEqual(c.chat([]).provider, "b")
+        self.assertEqual([name for name, _, _ in t.calls], ["a", "b"])
+
 
 class Configuration(unittest.TestCase):
     def test_ordre_et_prereglages(self):
