@@ -12,7 +12,7 @@ defineProps<{
 </script>
 
 <template>
-  <div class="border-chene border-l-4 py-1 pl-3 text-base">
+  <div class="border-chene border-l-4 py-1 pl-3">
     <p class="text-chene font-bold">Inconnu</p>
     <p>{{ reason }}</p>
     <p v-if="question">

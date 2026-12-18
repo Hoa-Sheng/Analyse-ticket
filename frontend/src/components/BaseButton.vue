@@ -9,10 +9,11 @@ withDefaults(
   { variant: 'primary', type: 'button', loading: false, disabled: false },
 )
 
+// Styles dans style.css (btn-*), partagés avec les liens qui ressemblent à des boutons.
 const VARIANT_CLASSES = {
-  primary: 'bg-cordeau text-surface border-cordeau hover:bg-cordeau-fonce',
-  secondary: 'bg-surface text-ardoise border-ardoise-claire hover:bg-craie',
-  danger: 'bg-crayon text-surface border-crayon',
+  primary: 'btn-primary',
+  secondary: 'btn-secondary',
+  danger: 'btn-danger',
 } as const
 </script>
 
@@ -21,7 +22,7 @@ const VARIANT_CLASSES = {
     :type="type"
     :disabled="disabled || loading"
     :aria-busy="loading || undefined"
-    class="min-h-touch-lg rounded-control inline-flex items-center justify-center gap-2 border px-4 text-base font-bold lg:min-h-touch disabled:cursor-not-allowed disabled:opacity-60"
+    class="btn"
     :class="VARIANT_CLASSES[variant]"
   >
     <svg

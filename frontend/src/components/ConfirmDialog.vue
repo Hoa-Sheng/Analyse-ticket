@@ -37,11 +37,11 @@ watch(
   <dialog
     ref="dialog"
     :aria-labelledby="titleId"
-    class="bg-surface text-ardoise border-ardoise mt-auto mb-0 w-full max-w-none border-t-4 p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] backdrop:bg-ardoise/60 sm:m-auto sm:max-w-md sm:rounded-control sm:border-2 sm:pb-5"
+    class="bg-surface text-ardoise border-ardoise mt-auto mb-0 w-full max-w-none border-t-4 p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] backdrop:bg-ardoise/60 backdrop:backdrop-blur-[2px] sm:m-auto sm:max-w-md sm:rounded-panel sm:border sm:pb-5 sm:shadow-xl"
     @close="emit('update:modelValue', false)"
   >
-    <h2 :id="titleId" class="text-xl font-bold break-words">{{ title }}</h2>
-    <p v-if="text" class="mt-2 text-base break-words">{{ text }}</p>
+    <h2 :id="titleId" class="text-xl font-bold">{{ title }}</h2>
+    <p v-if="text" class="mt-2">{{ text }}</p>
     <div class="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-end">
       <BaseButton
         variant="secondary"

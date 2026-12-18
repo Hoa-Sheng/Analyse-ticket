@@ -11,11 +11,15 @@ defineEmits<{ choose: [] }>()
 <template>
   <article
     class="rounded-control flex flex-col gap-3 border p-4"
-    :class="selected ? 'border-cordeau border-2 bg-cordeau-pale' : 'border-trait bg-surface'"
+    :class="
+      selected
+        ? 'border-cordeau bg-cordeau-pale shadow-[inset_0_0_0_1px_var(--color-cordeau)]'
+        : 'border-trait bg-surface'
+    "
   >
     <header class="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
       <div class="min-w-0 flex-1 basis-48">
-        <p class="font-bold break-words">{{ candidate.label }}</p>
+        <p class="font-bold">{{ candidate.label }}</p>
         <p class="text-ardoise-claire wrap-anywhere">
           {{ candidate.supplier }}, {{ candidate.product_ref }}
         </p>
@@ -42,9 +46,7 @@ defineEmits<{ choose: [] }>()
       </li>
     </ul>
     <details>
-      <summary
-        class="text-cordeau min-h-touch flex cursor-pointer items-center font-bold underline"
-      >
+      <summary class="link min-h-touch flex cursor-pointer items-center">
         Détail du prix, conditions et sources
       </summary>
       <div class="flex flex-col gap-3 pb-2">

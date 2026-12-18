@@ -27,10 +27,7 @@ const icon = computed(() => ICONS[props.step])
 </script>
 
 <template>
-  <span
-    class="rounded-badge inline-flex min-h-6 items-center gap-1 border px-2 text-xs font-bold whitespace-nowrap"
-    :class="STYLES[step]"
-  >
+  <span class="badge" :class="STYLES[step]">
     <svg
       v-if="icon"
       class="size-3.5"
