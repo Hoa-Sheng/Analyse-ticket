@@ -118,12 +118,10 @@ class DashboardTodo(BaseModel):
 
 
 class DashboardFigure(BaseModel):
-    key: Literal[
-        "devis_a_faire", "devis_en_cours", "envoyes_sans_reponse", "montant_en_attente"
-    ]
+    key: Literal["devis_en_cours", "taux_signature", "montant_en_attente"]
     label: str
     value: Known[float]
-    unit: Literal["devis", "eur"]
+    unit: Literal["devis", "pct", "eur"]
     note: str | None
     filter: dict
 
@@ -132,6 +130,17 @@ class StepCount(BaseModel):
     step: Step
     count: int
     filter: dict
+
+
+class DashboardMonth(BaseModel):
+    month: str
+    signed: float
+    awaiting: float
+
+
+class DashboardRevenue(BaseModel):
+    items: list[DashboardMonth]
+    note: str | None
 
 
 class UpcomingJob(BaseModel):
@@ -160,6 +169,7 @@ class Dashboard(BaseModel):
     todo: list[DashboardTodo]
     figures: list[DashboardFigure]
     steps: list[StepCount]
+    revenue_by_month: DashboardRevenue
     upcoming_jobs: UpcomingJobs
     data_issues: list[DataIssue]
 

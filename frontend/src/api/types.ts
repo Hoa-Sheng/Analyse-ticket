@@ -51,12 +51,19 @@ export interface TodoItem {
 }
 
 export interface Figure {
-  key: string
+  key: 'devis_en_cours' | 'taux_signature' | 'montant_en_attente'
   label: string
   value: Known<number>
-  unit: 'devis' | 'eur'
+  unit: 'devis' | 'pct' | 'eur'
   note: string | null
   filter: TicketFilter
+}
+
+/** Montants HT d'un mois, rangés par mois de la date du devis. */
+export interface MonthRevenue {
+  month: string
+  signed: number
+  awaiting: number
 }
 
 export interface UpcomingJob {
@@ -86,6 +93,7 @@ export interface Dashboard {
   todo: TodoItem[]
   figures: Figure[]
   steps: StepCount[]
+  revenue_by_month: { items: MonthRevenue[]; note: string | null }
   upcoming_jobs: { items: UpcomingJob[]; empty_reason: string | null }
   data_issues: DataIssue[]
 }
